@@ -264,3 +264,71 @@ describe('mentor', () => {
     await expect(recognize(IMG, SPEC)).rejects.toMatchObject({ status: 502, message: 'сервис распознавания ответил 503' });
   });
 });
+
+
+describe('mentor responses robustness (review fix)', () => {
+  const ASK = { place: 'lesson', title: 'Закон Ома', step: 'Меняем R', readings: 'U=4,5 В', question: 'Почему ток меньше?' };
+  const env = () => {
+    vi.stubEnv('MENTOR_WIRE_API', 'responses');
+    vi.stubEnv('MENTOR_BASE_URL', 'https://jarvis.example/v1');
+    vi.stubEnv('MENTOR_MODEL', 'relay-model');
+    vi.stubEnv('MENTOR_API_KEY', 'k');
+  };
+  const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
+
+  it('reads output[].content[] output_text when the relay ignores stream:true', async () => {
+    env();
+    vi.stubGlobal('fetch', vi.fn(async () => json({ status: 'completed', output: [{ type: 'reasoning', summary: [] }, { type: 'message', content: [{ type: 'output_text', text: 'Посмотри ' }, { type: 'output_text', text: 'на амперметр.' }] }] })));
+    await expect(askStudent(cleanAsk(ASK))).resolves.toBe('Посмотри на амперметр.');
+  });
+
+  it('reads the output_text convenience field of a JSON reply', async () => {
+    env();
+    vi.stubGlobal('fetch', vi.fn(async () => json({ status: 'completed', output_text: 'Сравни показания.', output: [] })));
+    await expect(askStudent(cleanAsk(ASK))).resolves.toBe('Сравни показания.');
+  });
+
+  it('rejects an incomplete JSON reply', async () => {
+    env();
+    vi.stubGlobal('fetch', vi.fn(async () => json({ status: 'incomplete', output_text: 'Сравни' })));
+    await expect(askStudent(cleanAsk(ASK))).rejects.toMatchObject({ status: 502, message: 'модель не закончила ответ' });
+  });
+
+  it('takes the text from response.completed when the stream sent no deltas', async () => {
+    env();
+    const body = stream({ type: 'response.completed', response: { output: [{ type: 'message', content: [{ type: 'output_text', text: 'Подумай про R.' }] }] } });
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream' } })));
+    await expect(askStudent(cleanAsk(ASK))).resolves.toBe('Подумай про R.');
+  });
+
+  it('retries once without temperature when the model rejects it', async () => {
+    env();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(json({ error: { message: "Unsupported parameter: 'temperature' is not supported with this model." } }, 400))
+      .mockResolvedValueOnce(json({ status: 'completed', output_text: 'Ок.' }));
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(askStudent(cleanAsk(ASK))).resolves.toBe('Ок.');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const first = JSON.parse(String((fetchMock.mock.calls[0] as [string, RequestInit])[1].body));
+    const second = JSON.parse(String((fetchMock.mock.calls[1] as [string, RequestInit])[1].body));
+    expect(first.temperature).toBe(0);
+    expect('temperature' in second).toBe(false);
+    expect((fetchMock.mock.calls[1] as [string, RequestInit])[0]).toBe('https://jarvis.example/v1/responses');
+  });
+
+  it('does not retry other 400s and never echoes the key', async () => {
+    env();
+    const fetchMock = vi.fn(async () => json({ error: { message: 'bad input' } }, 400));
+    vi.stubGlobal('fetch', fetchMock);
+    const err = await askStudent(cleanAsk(ASK)).catch((e) => e);
+    expect(err).toMatchObject({ status: 502, message: 'модель ответила 400' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('turns a network failure into 502 instead of a raw 500', async () => {
+    env();
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('fetch failed'); }));
+    await expect(askStudent(cleanAsk(ASK))).rejects.toMatchObject({ status: 502, message: 'модель не ответила' });
+  });
+});
