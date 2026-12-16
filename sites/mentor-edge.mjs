@@ -197,6 +197,7 @@ async function readResponsesStream(res) {
     if (type === 'response.output_text.delta') {
       if (typeof data?.delta === 'string') text += data.delta;
     } else if (type === 'response.completed' || type === 'response.done') {
+      if (!text.trim()) text = responsesOutputText(data?.response);
       terminal = true;
     } else if (
       type === 'response.failed' ||
@@ -263,22 +264,59 @@ async function readResponsesStream(res) {
   return text;
 }
 
-async function responsesText(cfg, content, ms, failMessage) {
-  let res;
+/** Text of a finished (non-stream) Responses API object: output_text or output[].content[] of type output_text. */
+export function responsesOutputText(data) {
+  if (!data || typeof data !== 'object') return '';
+  if (typeof data.output_text === 'string' && data.output_text) return data.output_text;
+  if (!Array.isArray(data.output)) return '';
+  return data.output
+    .flatMap((item) => (Array.isArray(item?.content) ? item.content : []))
+    .filter((part) => part?.type === 'output_text' && typeof part.text === 'string')
+    .map((part) => part.text)
+    .join('');
+}
+
+async function responsesJson(res) {
+  let data;
   try {
-    res = await fetch(`${cfg.base}/responses`, {
+    data = await res.json();
+  } catch {
+    throw new MentorError(502, 'модель ответила не JSON');
+  }
+  if (data?.status === 'failed' || data?.status === 'incomplete' || data?.status === 'cancelled' || data?.error) {
+    throw new MentorError(502, 'модель не закончила ответ');
+  }
+  const text = responsesOutputText(data);
+  if (!text.trim()) throw new MentorError(502, 'модель не ответила');
+  return text;
+}
+
+async function responsesText(cfg, content, ms, failMessage) {
+  const signal = AbortSignal.timeout(ms);
+  const send = (withTemperature) =>
+    fetch(`${cfg.base}/responses`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${cfg.key}` },
-      body: JSON.stringify({ model: cfg.model, temperature: 0, stream: true, input: responsesInput(content) }),
-      signal: AbortSignal.timeout(ms),
+      body: JSON.stringify({ model: cfg.model, ...(withTemperature ? { temperature: 0 } : {}), stream: true, input: responsesInput(content) }),
+      signal,
     });
+  let res;
+  try {
+    res = await send(true);
+    // Reasoning models on the Responses API reject temperature; retry once without it.
+    if (res.status === 400) {
+      const detail = await res.text().catch(() => '');
+      res = /temperature/i.test(detail) ? await send(false) : new Response(detail, { status: 400 });
+    }
   } catch (error) {
     if (error?.name === 'TimeoutError' || error?.name === 'AbortError') {
       throw new MentorError(502, 'модель не ответила вовремя');
     }
-    throw error;
+    throw new MentorError(502, 'модель не ответила');
   }
   if (!res.ok) throw new MentorError(502, `${failMessage} ${res.status}`);
+  // Some relays ignore stream:true and answer with one JSON object.
+  if (!/text\/event-stream/i.test(res.headers.get('content-type') ?? '')) return responsesJson(res);
   return readResponsesStream(res);
 }
 
