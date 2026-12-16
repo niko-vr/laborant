@@ -1,0 +1,11 @@
+{
+  "entrypoint": "worker.mjs",
+  "compatibilityDate": "2026-10-01",
+  "modules": [
+    { "name": "worker.mjs", "type": "esm", "path": "./sites/worker.mjs" },
+    { "name": "classdb.mjs", "type": "esm", "path": "./sites/classdb.mjs" },
+    { "name": "mentor-edge.mjs", "type": "esm", "path": "./sites/mentor-edge.mjs" }
+  ],
+  "assetsDirectory": "./dist",
+  "spa": true
+}

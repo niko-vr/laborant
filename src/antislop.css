@@ -1,0 +1,282 @@
+/* Антислоп, пачка 2. Последний слой: единые ширина, шкалы шрифтов, радиусов, теней и высот. */
+:root {
+  --page-w: 1068px;
+  --gutter: 24px;
+  --fs-sm: 14px;
+  --fs-md: 16px;
+  --fs-lg: 18px;
+  --fs-h2: 22px;
+  --fs-h1: 28px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --sh-1: 0 1px 2px rgba(12, 27, 48, 0.06);
+  --sh-2: 0 8px 24px -12px rgba(12, 27, 48, 0.25);
+  --h-sm: 36px;
+  --h-md: 44px;
+  --h-lg: 52px;
+  --pad-x: max(var(--gutter), calc((100% - var(--page-w)) / 2));
+}
+
+/* ——— Кнопки: одна высота, без свечения и «ступеньки» ——— */
+.btn {
+  min-height: var(--h-md);
+  height: var(--h-md);
+  padding: 0 20px;
+  border-radius: var(--r-md);
+  box-shadow: none !important;
+  animation: none !important;
+  letter-spacing: 0;
+}
+.btn::after { display: none; }
+.btn:active { transform: translateY(1px); }
+.btn.small { min-height: var(--h-sm); height: var(--h-sm); }
+.btn.block {
+  width: auto;
+  flex: none;
+  min-width: 200px;
+  align-self: flex-start;
+  justify-self: start;
+}
+.btn.ghost { border: 1px solid var(--line-2); }
+.icon-btn { width: var(--h-md); height: var(--h-md); border-radius: var(--r-md); }
+.mark { box-shadow: none; border-radius: var(--r-md); }
+.side .mark { box-shadow: none !important; }
+
+/* Текстовые ссылки-кнопки: второстепенные и опасные действия */
+.link-btn {
+  min-height: var(--h-md);
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.link-btn.danger { color: var(--bad); }
+.link-btn:disabled { opacity: 0.45; }
+.class-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 18px;
+  margin-top: 4px;
+}
+.class-links .danger { margin-left: auto; }
+
+/* ——— Главная ——— */
+.home .list-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 12px 20px 12px;
+}
+.home .list-head h2 {
+  margin: 0;
+  font-size: var(--fs-h2);
+  line-height: 1.2;
+  font-weight: 800;
+  text-transform: none;
+}
+.home .list-count { font-size: var(--fs-sm); font-weight: 700; color: var(--muted); }
+.home .list .row { min-height: 72px; border-radius: var(--r-lg); box-shadow: var(--sh-1); }
+.home .list .row-title { font-size: 17px; font-weight: 600; line-height: 1.3; }
+.home .list .row .level { display: inline; margin-left: 6px; font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
+.home .list .num { width: 36px; height: 36px; border-radius: var(--r-md); box-shadow: none !important; font-size: var(--fs-md); }
+.home .list .tag { font-size: var(--fs-sm); }
+.home .home-top { padding-bottom: 0; }
+
+/* ——— Плашка «Что делать сейчас»: без полосы и плитки ——— */
+.now-card, .next-step, .next-step.bad, .next-step.ready {
+  border: 1px solid var(--line-2);
+  border-left-width: 1px;
+  border-radius: var(--r-md);
+  box-shadow: none;
+}
+.next-step.bad { border-color: #f1b5b7; }
+.next-step.ready { border-color: #a8dcc0; }
+.next-step-icon, .now-card .next-step-icon {
+  background: none !important;
+  box-shadow: none !important;
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  color: var(--spark);
+}
+.next-step-text p, .now-card p { font-size: var(--fs-md); font-weight: 600; }
+.example-card .solution .step { border-left: 0; }
+
+/* ——— Строки стола: «Урок по теме» слева, Лаборант справа ——— */
+.bench-meta { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'lesson . avatar'; }
+.bench-meta:has(.mentor-say) { grid-template-areas: 'lesson . avatar' 'say say avatar'; }
+.lesson-link { min-height: var(--h-md); border-radius: var(--r-md); box-shadow: none; font-size: var(--fs-sm); font-weight: 700; }
+.mentor-avatar { min-height: var(--h-md); border-radius: var(--r-md); border-width: 1px; font-size: var(--fs-sm); }
+.mentor-say p { font-size: var(--fs-sm); }
+
+/* ——— Панель «Лаборант» ——— */
+.mentor-chat {
+  top: auto;
+  bottom: calc(12px + var(--safe-b));
+  right: 12px;
+  width: min(360px, calc(100vw - 24px));
+  max-height: min(60vh, 460px);
+  overflow: auto;
+  border-width: 1px;
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-2);
+}
+.mentor-chat .ask-off { margin: 0; color: var(--ink-2); font-size: var(--fs-md); line-height: 1.4; }
+.mentor-role { display: none; }
+.ask-close { width: var(--h-md); height: var(--h-md); }
+
+/* ——— Описание работы, «К столу» ——— */
+.intro-screen .intro { padding-top: 8px; }
+.intro .card-block { border-radius: var(--r-lg); box-shadow: var(--sh-1); }
+.card-block h3 { font-size: var(--fs-sm); }
+.intro-screen .footer .btn.block { align-self: flex-start; }
+
+/* ——— Класс ——— */
+.class-card { border-radius: var(--r-lg); }
+.teacher-stats { display: flex; flex-wrap: wrap; gap: 4px 0; margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
+.teacher-stats span { padding: 0; border: 0; background: none; border-radius: 0; font-size: var(--fs-sm); font-weight: 600; }
+.teacher-stats span + span::before { content: '·'; margin: 0 8px; }
+.teacher-stats span.bad { color: var(--bad); }
+.teacher-end { display: flex; gap: 18px; align-items: center; }
+.teacher-end .danger { margin-left: auto; }
+
+/* ——— Шаги работы ——— */
+.steps-title { font-size: var(--fs-sm); white-space: nowrap; }
+
+/* ——— Юридические ссылки: сайдбар на десктопе, подвал на телефоне ——— */
+.home-legal a, .legal-links a, .side-legal a { font-size: var(--fs-sm); }
+.home-legal a { display: inline-flex; align-items: center; min-height: var(--h-md); }
+
+/* ——— Юридические страницы ——— */
+.legal > * { max-width: 70ch; }
+.legal { font-size: var(--fs-md); line-height: 1.6; }
+
+@media (min-width: 960px) {
+  .home-legal, .shell .home .home-legal { display: none; }
+  .side { width: 240px; }
+  .side-item { min-height: var(--h-md); font-size: 15px; font-weight: 600; border-radius: var(--r-md); }
+  .side-label { display: none; }
+  .side-grades { grid-template-columns: repeat(5, 1fr); gap: 4px; }
+  .side .grade { min-width: 0; width: 100%; height: 40px; padding: 0; font-size: var(--fs-sm); border-radius: var(--r-md); box-shadow: none; }
+  .side .wordmark { font-size: 22px; }
+  .side .mark { box-shadow: none; }
+}
+
+
+/* ——— Пачка 2, доводка: один контейнер 1068px, каталог, стол ——— */
+@media (min-width: 960px) {
+  /* Главная: всё содержимое в одной колонке 1068px с общим левым краем. */
+  .shell .screen.home .scroll { padding-left: var(--pad-x); padding-right: var(--pad-x); }
+  .shell .screen.home .scroll > * { margin-left: 0; margin-right: 0; }
+  .shell .screen.home .scroll > .list-head { margin: 24px 0 14px; }
+  /* Полоса с вордмарком на десктопе пустая (вордмарк в сайдбаре). */
+  .home .home-top { display: none; }
+  .shell .screen.home .list {
+    grid-template-columns: repeat(auto-fill, minmax(440px, 1fr));
+    gap: 12px;
+  }
+  .shell .screen.home .list .row { min-height: 72px; height: auto; align-items: center; }
+
+  /* Описание работы и «К столу»: та же колонка 1068px. */
+  .screen > .bar,
+  .intro-screen .footer { padding-left: var(--pad-x); padding-right: var(--pad-x); max-width: none; }
+  .intro-screen .intro { max-width: none; margin: 0; padding-left: var(--pad-x); padding-right: var(--pad-x); }
+
+  /* Стол: шапка, подсказка, строка урока и доска в той же колонке. */
+  .work-screen .work-top,
+  .work-screen .bench-meta,
+  .work-screen .work-body { max-width: none; margin: 0; padding-left: var(--pad-x); padding-right: var(--pad-x); }
+}
+@media (min-width: 1200px) {
+  /* Доска + правая колонка 400px; «Комплект» сразу под «Ходом работы», без пустой полосы. */
+  .work-screen .work-body {
+    grid-template-columns: minmax(0, 1fr) 400px;
+    grid-template-rows: auto auto minmax(0, 1fr);
+    gap: 18px;
+    align-content: start;
+  }
+  .work-body > .table-wrap { grid-row: 1 / span 3; }
+  .work-body > .work-task { grid-row: 1; align-self: start; }
+  .work-body > .dock { grid-column: 2; grid-row: 2; align-self: start; height: auto; }
+  /* 5 приборов в колонке 400px не помещаются в ряд: по три в ряд, подписи целиком. */
+  .work-body > .dock .tray-items:not(.many):has(> .tray-item:nth-child(5)) { flex-wrap: wrap; gap: 8px; }
+  .work-body > .dock .tray-items:not(.many):has(> .tray-item:nth-child(5)) .tray-item { flex: 0 0 calc((100% - 16px) / 3); font-size: var(--fs-sm); }
+}
+
+/* ——— Телефон: читаемый текст от 14px, тап-зоны от 44px ——— */
+@media (max-width: 600px) {
+  .steps-num, .steps-num *, .steps-title,
+  .bar-title small, .bar-title .sub, .bar-title span,
+  .tray-head, .tray-head span, .tray-item, .tray-item span,
+  .eyebrow, .student-stage, .small-note, .consent, .consent a, .consent span,
+  .field > span, label > span, .legal-date, .legal code, .legal-top, .legal-top *,
+  .home-legal, .home-legal span, .home-legal a, .legal-links, .legal-links a { font-size: var(--fs-sm); }
+  .btn.small { min-height: var(--h-md); height: var(--h-md); }
+}
+
+
+/* ——— Юридические страницы: колонка ~70 знаков, текст 16px ——— */
+.legal p, .legal li, .legal ul, .legal ol, .legal h1, .legal h2, .legal h3 { max-width: 70ch; }
+.legal p, .legal li { font-size: var(--fs-md); line-height: 1.6; }
+.legal h2 { font-size: 20px; margin-top: 32px; }
+.legal-nav a { display: inline-flex; align-items: center; min-height: var(--h-md); font-size: var(--fs-sm); }
+
+/* ——— Класс: отступ сверху как у списка работ, кнопки 44px, согласие 14px ——— */
+@media (min-width: 960px) {
+  .shell .screen.home .scroll { padding-top: 24px; }
+  .shell .screen.home .scroll > .list-head { margin-top: 0; }
+}
+.teacher-actions .btn.small { min-height: var(--h-md); height: var(--h-md); }
+.consent, .consent a, .consent span { font-size: var(--fs-sm); }
+.class-card .small-note { font-size: var(--fs-sm); }
+
+.legal-nav { display: flex; align-items: center; flex-wrap: wrap; gap: 0 16px; }
+.legal-nav > * { display: inline-flex; align-items: center; min-height: var(--h-md); margin: 0; font-size: var(--fs-sm); }
+
+/* ——— Уроки: список строк без отдельных карточек, один акцент вместо синего ——— */
+.play-dot { background: var(--paper, #f2f5fa) !important; color: var(--ink-2) !important; box-shadow: none !important; }
+.shell .home .theme-card .row,
+.theme-card .row {
+  min-height: 52px;
+  border: 0;
+  border-top: 1px solid var(--line-2);
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.theme-card .row .row-title { font-size: var(--fs-md); font-weight: 600; line-height: 1.35; }
+.theme-card .row > svg:last-child { display: none; }
+.section-title { font-size: var(--fs-sm); text-transform: none; letter-spacing: 0; }
+
+@media (max-width: 600px) {
+  .dock .tray .tray-items .tray-item > span,
+  .tray .tray-items.many .tray-item > span { font-size: var(--fs-sm); }
+  .steps .steps-num, .steps .steps-num * { font-size: var(--fs-sm) !important; }
+  .theme-head span, .scroll.legal .legal-date { font-size: var(--fs-sm); }
+  /* Галочка согласия: тап-зона — вся строка подписи (label), сама галочка 24px. */
+  .consent { min-height: var(--h-md); }
+  .consent input[type='checkbox'] { width: 24px; height: 24px; min-width: 24px; }
+  .home-legal { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 16px; }
+  .home-legal > span { display: none; }
+}
+
+/* Один акцент: синий из ссылок и иконок убран. */
+.lesson-link-icon { background: var(--paper, #f2f5fa) !important; color: var(--ink-2) !important; }
+.legal a, .legal-nav a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+
+/* На телефоне «К столу» — прилипшая нижняя панель 52px на всю ширину. */
+@media (max-width: 600px) {
+  .intro-screen .footer .btn.block { width: 100%; min-height: var(--h-lg); height: var(--h-lg); }
+}
+
+/* Высота кнопок — минимум, а не жёсткое значение: двухстрочная подпись на узком экране не вылезает за кнопку. */
+.btn, .btn.small, .teacher-actions .btn.small { height: auto; }

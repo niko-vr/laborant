@@ -1,0 +1,156 @@
+.btn.danger {
+  --face: var(--bad-soft);
+  --edge: #f5c6c7;
+  --text: #b42318;
+  border: 2px solid #f5c6c7;
+  box-shadow: 0 3px 0 #f5c6c7;
+}
+
+.btn.danger:active {
+  box-shadow: 0 0 0 #f5c6c7;
+}
+
+.consent {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.consent input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 1px 0 0;
+  accent-color: var(--spark);
+}
+
+.consent a,
+.home-legal a,
+.legal-links a,
+.legal a {
+  color: var(--spark);
+  font-weight: 800;
+}
+
+.small-note {
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.legal-links {
+  margin: 0;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.home-legal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 22px 20px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.side-legal {
+  margin-top: auto;
+  padding: 14px 8px 0;
+  display: grid;
+  gap: 8px;
+  border-top: 2px solid var(--line);
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.side-legal a {
+  color: var(--ink-2);
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.legal-screen .scroll {
+  padding: 4px 20px calc(28px + var(--safe-b));
+}
+
+.legal h1 {
+  margin: 4px 0;
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1.15;
+}
+
+.legal .legal-date {
+  margin: 0 0 16px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.legal h2 {
+  margin: 22px 0 6px;
+  font-size: 16px;
+  font-weight: 900;
+  line-height: 1.3;
+}
+
+.legal p,
+.legal li {
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.legal p {
+  margin: 0 0 8px;
+}
+
+.legal ul {
+  margin: 0 0 8px;
+  padding-left: 18px;
+}
+
+.legal li + li {
+  margin-top: 4px;
+}
+
+.legal code {
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: var(--line);
+  font-size: 0.92em;
+}
+
+.legal-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 2px 0 14px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.legal a {
+  text-decoration: none;
+}
+
+@media (min-width: 600px) {
+  .legal-screen .scroll {
+    max-width: 720px;
+    width: 100%;
+    margin: 0 auto;
+    padding-left: 28px;
+    padding-right: 28px;
+  }
+}

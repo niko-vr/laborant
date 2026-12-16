@@ -1,0 +1,1409 @@
+/* «Чертёж»: тема Лаборанта. Подключается ПОСЛЕДНЕЙ в main.tsx, ничего в старых файлах не ломает.
+   Всё держится на токенах ниже — менять цвета надо только здесь. */
+@import './fonts/onest/cyrillic-400.css';
+@import './fonts/onest/cyrillic-500.css';
+@import './fonts/onest/cyrillic-600.css';
+@import './fonts/onest/cyrillic-700.css';
+@import './fonts/onest/latin-400.css';
+@import './fonts/onest/latin-500.css';
+@import './fonts/onest/latin-600.css';
+@import './fonts/onest/latin-700.css';
+@import './fonts/jetbrains-mono/cyrillic-500.css';
+@import './fonts/jetbrains-mono/cyrillic-700.css';
+@import './fonts/jetbrains-mono/latin-500.css';
+@import './fonts/jetbrains-mono/latin-700.css';
+
+:root {
+  --paper: #f2f5fa;
+  --card: #ffffff;
+  --ink: #0c1b30;
+  --ink-2: #3f5068;
+  --muted: #5b6b82;
+  --line: #dde5f0;
+  --line-2: #c8d4e5;
+  --table: #0a1627;
+  --spark: #ff5b3a;
+  --spark-edge: #d9401f;
+  --spark-soft: #fff0eb;
+  --volt: #2f6bff;
+  --volt-soft: #e8efff;
+  --phosphor: #3be8b0;
+  --navy: #0c1b30;
+  --navy-2: #13294a;
+  --grid-minor: rgba(47, 107, 255, 0.06);
+  --grid-major: rgba(47, 107, 255, 0.11);
+  --font-ui: 'Onest', 'Nunito', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  font-family: var(--font-ui);
+}
+
+body,
+button,
+input,
+textarea {
+  font-family: var(--font-ui);
+}
+
+/* ——— Фон: миллиметровка ——— */
+body {
+  background: var(--paper);
+}
+.shell,
+.app {
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(900px 500px at 88% -8%, rgba(47, 107, 255, 0.1), transparent 70%),
+    radial-gradient(700px 420px at 0% 108%, rgba(255, 91, 58, 0.07), transparent 70%),
+    linear-gradient(var(--grid-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+    linear-gradient(var(--grid-minor) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px);
+  background-size: auto, auto, 160px 160px, 160px 160px, 32px 32px, 32px 32px;
+  background-position: 0 0, 0 0, -1px -1px, -1px -1px, -1px -1px, -1px -1px;
+}
+
+/* ——— Типографика ——— */
+h1,
+h2,
+h3,
+.wordmark,
+.row-title,
+.bar-title {
+  letter-spacing: -0.02em;
+}
+.num,
+.steps-num {
+  font-family: var(--font-mono);
+  letter-spacing: 0.06em;
+}
+
+/* ——— Боковая панель: тёмный «пульт» ——— */
+.side {
+  background: linear-gradient(180deg, var(--navy) 0%, #0a1830 100%);
+  border-right: 0;
+  color: #dbe6f7;
+}
+.side .wordmark {
+  color: #fff;
+}
+.side .mark {
+  background: var(--spark);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15), 0 0 22px rgba(255, 91, 58, 0.55);
+}
+.side-item {
+  position: relative;
+  color: #b9c9e0;
+  background: transparent;
+  border-radius: 12px;
+  transition: background 160ms var(--ease-out), color 160ms var(--ease-out), transform 160ms var(--ease-out);
+}
+.side-item:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: #fff;
+  transform: translateX(3px);
+}
+.side-item[aria-current='page'] {
+  background: rgba(47, 107, 255, 0.22);
+  color: #fff;
+  box-shadow: inset 0 0 0 1px rgba(120, 160, 255, 0.35);
+}
+.side-item[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  left: -10px;
+  top: 12px;
+  bottom: 12px;
+  width: 4px;
+  border-radius: 4px;
+  background: var(--spark);
+  box-shadow: 0 0 12px var(--spark);
+}
+.side-item[aria-current='page'] svg {
+  color: var(--spark);
+}
+.side-label,
+.side-legal a {
+  color: #7f93b2;
+}
+.side .grade {
+  font-family: var(--font-mono);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #cfdcf2;
+  box-shadow: none;
+  transition: background 160ms, border-color 160ms, transform 160ms var(--ease-out);
+}
+.side .grade:hover {
+  background: rgba(255, 255, 255, 0.14);
+  transform: translateY(-2px);
+}
+.side .grade[aria-pressed='true'] {
+  background: var(--spark);
+  border-color: var(--spark);
+  color: #fff;
+  box-shadow: 0 0 20px rgba(255, 91, 58, 0.5);
+}
+
+/* ——— Кнопки: без «ступеньки», с живым блеском ——— */
+.btn {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  letter-spacing: 0.01em;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35) inset, 0 8px 22px -8px rgba(255, 91, 58, 0.65);
+  transition: transform 160ms var(--ease-out), box-shadow 200ms var(--ease-out), filter 160ms;
+}
+.btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%);
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+.btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35) inset, 0 14px 30px -10px rgba(255, 91, 58, 0.8);
+}
+.btn:hover::after {
+  transform: translateX(120%);
+  transition: transform 700ms var(--ease-out);
+}
+.btn:active {
+  transform: translateY(1px) scale(0.985);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.2) inset, 0 3px 8px -4px rgba(255, 91, 58, 0.6);
+}
+.btn.block:not(.small):not(.ghost) {
+  animation: cta-breathe 3.2s ease-in-out infinite;
+}
+@keyframes cta-breathe {
+  50% {
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35) inset, 0 10px 34px -4px rgba(255, 91, 58, 0.95);
+  }
+}
+.btn.ghost {
+  background: var(--card);
+  border: 1px solid var(--line-2);
+  box-shadow: 0 1px 2px rgba(12, 27, 48, 0.06);
+}
+.btn.ghost:hover {
+  border-color: var(--volt);
+  box-shadow: 0 0 0 3px var(--volt-soft);
+}
+.btn.ok {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35) inset, 0 8px 22px -8px rgba(31, 164, 90, 0.7);
+}
+
+/* ——— Первый экран: экран осциллографа ——— */
+.home-intro {
+  position: relative;
+  overflow: hidden;
+  color: #e8f0ff;
+  border: 1px solid rgba(120, 160, 255, 0.28);
+  border-radius: 24px;
+  background-color: var(--navy);
+  background-image:
+    radial-gradient(600px 260px at 100% 0%, rgba(47, 107, 255, 0.35), transparent 70%),
+    linear-gradient(rgba(120, 170, 255, 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(120, 170, 255, 0.09) 1px, transparent 1px);
+  background-size: auto, 40px 40px, 40px 40px;
+  box-shadow: 0 30px 60px -30px rgba(12, 27, 48, 0.6);
+}
+.home-intro::after {
+  /* бегущая синусоида: свечение — вторая широкая полупрозрачная линия, движение — transform */
+  content: '';
+  position: absolute;
+  inset: 0 -400px 0 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='120' viewBox='0 0 400 120'%3E%3Cpath d='M0 60 C 50 0, 150 0, 200 60 S 350 120, 400 60' fill='none' stroke='%233be8b0' stroke-width='9' stroke-opacity='0.28' stroke-linecap='round'/%3E%3Cpath d='M0 60 C 50 0, 150 0, 200 60 S 350 120, 400 60' fill='none' stroke='%233be8b0' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x 0 70%;
+  background-size: 400px 120px;
+  opacity: 0.22;
+  animation: scope-run 12s linear infinite;
+  will-change: transform;
+  pointer-events: none;
+}
+@keyframes scope-run {
+  to {
+    transform: translateX(-400px);
+  }
+}
+.home-intro > * {
+  position: relative;
+  z-index: 1;
+}
+.home-intro .eyebrow {
+  color: var(--phosphor);
+}
+.home-intro h1 {
+  color: #fff;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  max-width: 30ch;
+  font-size: clamp(30px, 2.5vw, 46px) !important;
+}
+.home-intro p {
+  color: #b7c7e2;
+}
+.home-steps li {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(6px);
+  border-radius: 16px;
+  transition: transform 220ms var(--ease-out), background 220ms, border-color 220ms;
+}
+.home-steps li:hover {
+  transform: translateY(-3px);
+  background: rgba(255, 255, 255, 0.11);
+  border-color: rgba(59, 232, 176, 0.6);
+}
+.home-steps li > span {
+  font-family: var(--font-mono);
+  background: transparent;
+  color: var(--phosphor);
+  border: 1px solid var(--phosphor);
+  box-shadow: none;
+}
+.home-steps b {
+  color: #fff;
+}
+.home-steps small {
+  color: #9fb2d1;
+}
+
+/* ——— Список работ ——— */
+.row {
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--line-2);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: 0 1px 2px rgba(12, 27, 48, 0.05);
+  transition: transform 220ms var(--ease-out), box-shadow 220ms var(--ease-out), border-color 220ms;
+}
+/* Заголовок и плашка «Главная» — столбцом: плашка никогда не выходит за карточку. */
+.row-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.row-title {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: break-word;
+}
+.row-main .row-title {
+  flex: 0 1 auto;
+  width: 100%;
+}
+.row.ready:hover {
+  transform: translateY(-4px);
+  border-color: var(--volt);
+  box-shadow: 0 18px 34px -18px rgba(47, 107, 255, 0.5);
+}
+.row.ready::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 18px;
+  bottom: 18px;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: var(--spark);
+  transform: scaleY(0);
+  transition: transform 260ms var(--ease-out);
+}
+.row.ready:hover::before {
+  transform: scaleY(1);
+}
+.row .num {
+  background: var(--navy);
+  color: #fff;
+  border-radius: 10px;
+  box-shadow: none;
+  font-weight: 700;
+}
+.row.done .num {
+  background: var(--ok);
+}
+.row > svg {
+  flex: none;
+  transition: transform 220ms var(--ease-out);
+}
+.row.ready:hover > svg {
+  transform: translateX(5px);
+  color: var(--spark);
+}
+.row.soon {
+  background: transparent;
+  border-style: dashed;
+  box-shadow: none;
+  opacity: 0.75;
+}
+.play-dot {
+  background: var(--volt);
+  box-shadow: 0 0 0 4px var(--volt-soft);
+}
+.theme-card {
+  border: 1px solid var(--line-2);
+  border-radius: 20px;
+  box-shadow: 0 1px 2px rgba(12, 27, 48, 0.05);
+}
+.streak {
+  background: var(--card);
+  border: 1px solid var(--line-2);
+  box-shadow: none;
+  color: var(--ink-2);
+}
+
+/* ——— Стол ———
+   Обычный стол: светлая «миллиметровка». Электрические работы (где есть клеммы) — тёмный экран осциллографа.
+   :has() сужает тёмную тему до цепей, чтобы приборы других работ (рисованные тёмным) не пропали. */
+.table-wrap {
+  border-radius: 22px;
+  background-color: #f5f8fd;
+  background-image:
+    linear-gradient(rgba(47, 107, 255, 0.13) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(47, 107, 255, 0.13) 1px, transparent 1px),
+    linear-gradient(rgba(47, 107, 255, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(47, 107, 255, 0.055) 1px, transparent 1px);
+  background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+  box-shadow: inset 0 0 0 1px var(--line-2), 0 24px 50px -30px rgba(12, 27, 48, 0.45);
+}
+.table-wrap:has([data-terminal]) {
+  background-color: var(--table);
+  background-image:
+    radial-gradient(ellipse at 50% 40%, rgba(47, 107, 255, 0.16), transparent 65%),
+    linear-gradient(rgba(130, 175, 255, 0.16) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(130, 175, 255, 0.16) 1px, transparent 1px),
+    linear-gradient(rgba(130, 175, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(130, 175, 255, 0.06) 1px, transparent 1px);
+  background-size: auto, 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+  box-shadow: inset 0 0 0 1px rgba(130, 175, 255, 0.28), 0 24px 50px -24px rgba(12, 27, 48, 0.6);
+}
+/* Слой стола с проводами и приборами не перерисовывает фон страницы при движении. */
+.table-wrap svg {
+  transform: translateZ(0);
+  will-change: transform;
+}
+.table-wrap [data-wire] > .wire-base {
+  stroke: #dbe7fb;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.table-wrap .wire-flow {
+  stroke-width: 5;
+  stroke-dasharray: 0.1 13.9;
+}
+.table-wrap .terminal circle:not([fill='transparent']) {
+  transition: r 160ms;
+}
+.dock,
+.tray {
+  background: transparent;
+}
+.tray-item {
+  background: var(--card);
+  border: 1px solid var(--line-2);
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(12, 27, 48, 0.06);
+  transition: transform 200ms var(--ease-out), box-shadow 200ms, border-color 200ms;
+}
+.tray-item:hover {
+  transform: translateY(-4px);
+  border-color: var(--volt);
+  box-shadow: 0 14px 26px -14px rgba(47, 107, 255, 0.55);
+}
+
+/* ——— Шаги, подсказка, карточки задания ——— */
+.steps-bar li,
+.steps-bar > * {
+  border-radius: 12px;
+  border: 1px solid var(--line-2);
+  box-shadow: none;
+}
+.now-card,
+.next-step {
+  border: 1px solid #ffc9bb;
+  border-radius: 16px;
+  background: linear-gradient(90deg, #fff4f0, #fff);
+  box-shadow: none;
+}
+.card-block {
+  border: 1px solid var(--line-2);
+  border-radius: 16px;
+  box-shadow: none;
+  background: var(--card);
+}
+.card-block h3 {
+  font-size: 12px;
+  color: var(--muted);
+}
+.ask-open {
+  background: var(--navy);
+  border: 1px solid rgba(120, 160, 255, 0.4);
+  box-shadow: 0 0 0 0 rgba(59, 232, 176, 0.5);
+  transition: box-shadow 220ms, transform 200ms var(--ease-out);
+}
+.ask-open:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 0 4px rgba(59, 232, 176, 0.25), 0 12px 26px -10px rgba(59, 232, 176, 0.6);
+}
+.stage-wrap,
+.lesson-stage {
+  border: 1px solid var(--line-2);
+  border-radius: 22px;
+  background-color: #fff;
+  background-image: linear-gradient(var(--grid-major) 1px, transparent 1px), linear-gradient(90deg, var(--grid-major) 1px, transparent 1px), linear-gradient(var(--grid-minor) 1px, transparent 1px), linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px);
+  background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+  box-shadow: 0 24px 50px -30px rgba(12, 27, 48, 0.4);
+}
+
+/* Персонаж-наставник (src/mentor.css, MentorCharacter.tsx) этой темой НЕ трогается: ни один селектор .mentor-* здесь не переопределяется. */
+
+/* ——— Уважаем «меньше движения» ——— */
+@media (prefers-reduced-motion: reduce) {
+  .shell,
+  .app,
+  .home-intro::after,
+  .btn.block {
+    animation: none !important;
+  }
+  .btn::after {
+    display: none;
+  }
+  .btn:hover,
+  .row.ready:hover,
+  .tray-item:hover,
+  .side-item:hover,
+  .grade:hover,
+  .home-steps li:hover {
+    transform: none;
+  }
+}
+
+.home-legal a,
+.side-legal a {
+  color: var(--muted);
+  text-decoration-color: var(--line-2);
+}
+@media (min-width: 1400px) {
+  .row-title { font-size: 20px; }
+  .row .num { width: 46px; height: 46px; font-size: 18px; }
+  .eyebrow, .section-title { font-size: 13px; }
+  .home-steps small { font-size: 15px; }
+  .home-steps b { font-size: 17px; }
+}
+
+/* класс на телефоне (вне боковой панели) */
+.grades .grade {
+  font-family: var(--font-mono);
+  border: 1px solid var(--line-2);
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: none;
+  transition: transform 160ms var(--ease-out), border-color 160ms;
+}
+.grades .grade[aria-pressed='true'] {
+  background: var(--spark);
+  border-color: var(--spark);
+  color: #fff;
+  box-shadow: 0 8px 20px -8px rgba(255, 91, 58, 0.7);
+}
+
+/* =====================================================================
+   v3 — этап 1: единая тема на всех экранах и на всех 36 работах.
+   Всё ниже только дополняет тему; старые CSS не меняются.
+   ===================================================================== */
+
+/* ——— 1. Читаемость: подписи не меньше 13px, контраст не ниже 4.5 ——— */
+.eyebrow,
+.side-label,
+.home-legal a,
+.home-legal span,
+.side-legal a,
+.tag,
+.level,
+.card-block h3,
+.card-label,
+.bar-title span,
+.steps-bar li,
+.steps-num,
+.home-steps b,
+.home-steps small,
+.video-name,
+.video-room,
+.now-card .eyebrow,
+.next-step .eyebrow {
+  font-size: 13px;
+}
+@media (min-width: 1400px) {
+  .eyebrow,
+  .now-card .eyebrow,
+  .next-step .eyebrow,
+  .side-label,
+  .home-legal a,
+  .home-legal span,
+  .side-legal a,
+  .tag,
+  .level,
+  .card-block h3,
+  .card-label,
+  .bar-title span {
+    font-size: 14px;
+  }
+  .steps-bar li {
+    font-size: 15px;
+  }
+  .steps-num {
+    font-size: 14px;
+    width: 30px;
+    height: 30px;
+  }
+  .home-steps b {
+    font-size: 17px;
+  }
+  .home-steps small {
+    font-size: 15px;
+  }
+  .work-task h3 {
+    font-size: 15px;
+  }
+}
+
+/* Оранжевая кнопка — тёмные чернила: контраст 5.6:1 вместо 3:1. */
+.btn {
+  color: #081627;
+}
+.btn.small {
+  font-size: 14px;
+}
+.btn.ghost {
+  color: var(--ink);
+}
+.btn.ok {
+  background: #157f43;
+  border-color: #157f43;
+  color: #fff;
+}
+.btn.video-open {
+  color: #fff;
+}
+.grade[aria-pressed='true'],
+.grades .grade[aria-pressed='true'],
+.side .grade[aria-pressed='true'] {
+  color: #081627;
+}
+.row.done .num,
+.steps-bar li.done .steps-num {
+  background: #157f43;
+  color: #fff;
+}
+.steps-bar li.on {
+  border-color: var(--spark);
+  background: var(--spark-soft);
+}
+.steps-bar li.on .steps-num {
+  color: #081627;
+}
+.steps-bar li.done {
+  border-color: #a8dcc0;
+  background: var(--ok-soft);
+  color: #12663a;
+}
+.next-step-icon,
+.now-card .next-step-icon {
+  color: #081627;
+}
+/* ——— 2. Карточки и плашки: одна система линий и радиусов ——— */
+.card-block,
+.class-card,
+.theme-card,
+.work-body > .work-task,
+.result,
+.lesson-card,
+.check-hero {
+  border: 1px solid var(--line-2);
+  box-shadow: 0 1px 2px rgba(12, 27, 48, 0.05);
+}
+.class-card,
+.theme-card {
+  border-radius: 20px;
+  background: var(--card);
+}
+.work-body > .work-task {
+  border-radius: 18px;
+  background: var(--card);
+}
+.now-card,
+.next-step {
+  border: 1px solid var(--line-2);
+  border-left: 4px solid var(--spark);
+  background: var(--card);
+  box-shadow: 0 1px 2px rgba(12, 27, 48, 0.05);
+}
+.next-step.bad {
+  border-color: #f1b5b7;
+  border-left-color: var(--bad);
+  background: var(--bad-soft);
+}
+.next-step.ready {
+  border-color: #a8dcc0;
+  border-left-color: var(--ok);
+  background: var(--ok-soft);
+}
+.theme-card .row {
+  border: 1px solid var(--line-2);
+}
+.theme-head span {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* ——— 3. Стол без клемм: светлая «миллиметровка» и никакого старого крема ——— */
+.table-wrap.lab-stage {
+  background-color: #f6f9ff;
+  background-image:
+    radial-gradient(760px 480px at 50% 42%, rgba(255, 255, 255, 0.9), transparent 72%),
+    linear-gradient(rgba(47, 107, 255, 0.17) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(47, 107, 255, 0.17) 1px, transparent 1px),
+    linear-gradient(rgba(47, 107, 255, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(47, 107, 255, 0.07) 1px, transparent 1px);
+  background-size: auto, 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+  box-shadow:
+    inset 0 0 0 1px var(--line-2),
+    inset 0 0 70px rgba(47, 107, 255, 0.07),
+    0 24px 50px -30px rgba(12, 27, 48, 0.45);
+}
+/* Старый крем внутри рисунков приборов → светлая «калька» в тон теме. */
+.table-wrap.lab-stage svg [fill='#F6EEDC'] {
+  fill: #e9f0fc;
+}
+.table-wrap.lab-stage svg [fill='#FBF8F2'] {
+  fill: #f7faff;
+}
+.table-wrap.lab-stage svg [fill='#F7F1E4'],
+.table-wrap.lab-stage svg [fill='#FBF6EC'] {
+  fill: #eef3fc;
+}
+.table-wrap.lab-stage svg [stroke='#E2D3B4'],
+.table-wrap.lab-stage svg [stroke='#CDB892'] {
+  stroke: #b9cbe8;
+}
+/* Большие кремовые подложки-листы в оптике и измерениях убираем: сквозь них видна миллиметровка. */
+.table-wrap.lab-stage svg > rect[fill='#F6EEDC'][width='400'][height='540'],
+.table-wrap.lab-stage svg > rect[fill='#FBF8F2'][width='600'][height='700'],
+.table-wrap.lab-stage svg > rect[fill='#FBF8F2'][width='640'][height='700'],
+.table-wrap.lab-stage svg > rect[fill='#FBF8F2'][width='420'][height='160'] {
+  fill: transparent;
+}
+/* Лупа и страница-образец остаются светлыми, но без крема. */
+.sheet svg [fill='#FBF8F2'],
+.sheet svg [fill='#F6EEDC'] {
+  fill: #f7faff;
+}
+
+/* ——— 4. Стол с цепью: тёмный экран осциллографа с первой секунды ——— */
+.work-body[data-lab='viii-3'] .table-wrap,
+.work-body[data-lab='viii-4'] .table-wrap,
+.work-body[data-lab='viii-5'] .table-wrap,
+.work-body[data-lab='viii-6'] .table-wrap,
+.work-body[data-lab='x-4'] .table-wrap {
+  background-color: var(--table);
+  background-image:
+    radial-gradient(ellipse at 50% 40%, rgba(47, 107, 255, 0.16), transparent 65%),
+    linear-gradient(rgba(130, 175, 255, 0.16) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(130, 175, 255, 0.16) 1px, transparent 1px),
+    linear-gradient(rgba(130, 175, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(130, 175, 255, 0.06) 1px, transparent 1px);
+  background-size: auto, 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+  box-shadow:
+    inset 0 0 0 1px rgba(130, 175, 255, 0.28),
+    0 24px 50px -24px rgba(12, 27, 48, 0.6);
+}
+/* Ток: точки бегут по проводу, скорость и толщина — от силы тока (стили из Bench.tsx). */
+.table-wrap .wire-flow {
+  stroke-width: var(--flow-w, 5px);
+  opacity: var(--flow-op, 1);
+  stroke-dasharray: 0.1 13.9;
+  transition: stroke-width 180ms linear, opacity 180ms linear;
+}
+
+/* Объясняющие анимации стола: лампа и стрелки приборов идут через CSS-переход. */
+.table-wrap .lamp-glow,
+.table-wrap .lamp-bulb-on,
+.table-wrap .lamp-filament-on {
+  transition: opacity var(--dur-slow) var(--ease-out);
+}
+
+.meter-needle {
+  transition: transform var(--dur-slow) var(--ease-out);
+}
+/* Искра на ключе в момент замыкания. */
+.spark-burst {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spark-burst var(--dur-ambient-spark) var(--ease-out) both;
+}
+.spark-core {
+  fill: #ffe3a3;
+  stroke: rgba(255, 91, 58, 0.5);
+  stroke-width: 5px;
+}
+.spark-ray {
+  stroke: #ff5b3a;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+@keyframes spark-burst {
+  0% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  20% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.65);
+  }
+}
+
+/* ——— 5. Страницы и служебные экраны ——— */
+.legal-screen .scroll {
+  max-width: 920px;
+  margin: 0 auto;
+  padding-left: 24px;
+  padding-right: 24px;
+}
+.legal a {
+  color: #1d4fd8;
+}
+.legal code {
+  background: var(--volt-soft);
+  color: #1d3f9e;
+  border-radius: 6px;
+  padding: 1px 6px;
+}
+.legal h2 {
+  letter-spacing: -0.02em;
+}
+.video-modal {
+  background: #071426;
+  border: 1px solid rgba(120, 160, 255, 0.28);
+}
+.video-tile {
+  background: #10233f;
+  border-color: rgba(120, 160, 255, 0.2);
+}
+.video-avatar {
+  color: #081627;
+}
+.video-head .eyebrow {
+  color: var(--phosphor);
+}
+
+/* ——— 6. Движение: фон, урок, вступление, формулы ——— */
+.home-intro::after {
+  animation: scope-run var(--dur-ambient-wave) linear infinite;
+}
+.btn.block:not(.small):not(.ghost) {
+  animation: cta-breathe var(--dur-ambient-breathe) ease-in-out infinite;
+}
+
+/* Сцена урока: мягкое появление на каждом шаге. */
+.stage-wrap {
+  animation: stage-in var(--dur-ambient-reveal) var(--ease-out) both;
+}
+@keyframes stage-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+}
+.caption {
+  animation: caption-in var(--dur-ambient-reveal) var(--ease-out) both;
+}
+@keyframes caption-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.lesson-card {
+  animation: card-in var(--dur-ambient-reveal) var(--ease-out) both;
+}
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.stories i {
+  transition: transform 220ms linear;
+}
+
+/* Пример: строки решения выходят по очереди, текущая строка подсвечена. */
+.example-card .solution .step {
+  padding: 2px 10px;
+  border-left: 3px solid transparent;
+  border-radius: 6px;
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity var(--dur-ambient-step) var(--ease-out),
+    transform var(--dur-ambient-step) var(--ease-out),
+    background-color var(--dur-ambient-step) var(--ease-out),
+    border-color var(--dur-ambient-step) var(--ease-out);
+}
+.example-card .solution .step.on {
+  opacity: 1;
+  transform: none;
+  background: #f1f6ff;
+  border-left-color: var(--volt);
+  animation: step-in var(--dur-ambient-step) var(--ease-out) both;
+}
+@keyframes step-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* Формула: нужная часть бережно проявляется и подсвечивается маркером. */
+.math .m-hl,
+.math i.m-hl {
+  color: var(--ink);
+  background-color: transparent;
+  background-image: linear-gradient(180deg, transparent 56%, rgba(255, 91, 58, 0.34) 56%);
+  background-repeat: no-repeat;
+  background-size: 0% 100%;
+  border-radius: 4px;
+  animation: hint-mark var(--dur-ambient-hint) var(--ease-out) both;
+}
+@keyframes hint-mark {
+  from {
+    background-size: 0% 100%;
+    color: #71809a;
+  }
+  to {
+    background-size: 100% 100%;
+    color: var(--ink);
+  }
+}
+.legend li {
+  transition: color var(--dur-base) var(--ease-out), background-color var(--dur-base) var(--ease-out);
+  border-radius: 8px;
+}
+.legend li.lit {
+  animation: legend-lit var(--dur-ambient-reveal) var(--ease-out) both;
+}
+@keyframes legend-lit {
+  from {
+    opacity: 0.35;
+    transform: translateX(-6px);
+  }
+}
+.formula-card .legend li.lit .legend-sym {
+  color: #b23213;
+  background: #ffe7df;
+  border-radius: 8px;
+}
+
+/* Вступление к работе: блоки поднимаются по очереди. */
+.intro h1,
+.intro .now-card,
+.intro .card-block,
+.intro .notebook-note {
+  animation: item-rise var(--dur-ambient-reveal) var(--ease-out) both;
+}
+.intro h1 {
+  animation-delay: 20ms;
+}
+.intro .now-card {
+  animation-delay: 60ms;
+}
+.intro .card-block:nth-of-type(1) {
+  animation-delay: 100ms;
+}
+.intro .card-block:nth-of-type(2) {
+  animation-delay: 140ms;
+}
+.intro .card-block:nth-of-type(3) {
+  animation-delay: 180ms;
+}
+.intro .card-block:nth-of-type(4) {
+  animation-delay: 220ms;
+}
+.intro-formula .math {
+  animation: hint-mark var(--dur-ambient-hint) var(--ease-out) both;
+}
+.sheet .card-block {
+  animation: item-rise var(--dur-ambient-reveal) var(--ease-out) both;
+}
+
+/* При «меньше движения» всё новое движение выключено. */
+@media (prefers-reduced-motion: reduce) {
+  .shell,
+  .app,
+  .home-intro::after,
+  .btn.block,
+  .stage-wrap,
+  .caption,
+  .lesson-card,
+  .example-card .solution .step.on,
+  .math .m-hl,
+  .math i.m-hl,
+  .legend li.lit,
+  .intro h1,
+  .intro .now-card,
+  .intro .card-block,
+  .intro .notebook-note,
+  .intro-formula .math,
+  .sheet .card-block,
+  .spark-burst {
+    animation: none !important;
+  }
+  .spark-burst {
+    display: none;
+  }
+  .math .m-hl,
+  .math i.m-hl {
+    background-size: 100% 100%;
+  }
+  .stage-wrap,
+  .caption,
+  .lesson-card,
+  .example-card .solution .step,
+  .meter-needle,
+  .table-wrap .lamp-glow,
+  .table-wrap .lamp-bulb-on,
+  .table-wrap .lamp-filament-on {
+    transition: none !important;
+  }
+}
+
+/* Этап 1, дополнение: кремовые листы и деревянная кромка стола → калька и тёмный пульт. */
+.table-wrap.lab-stage svg [fill='#FBF7EC'],
+.table-wrap.lab-stage svg [fill='#FDFBF6'] {
+  fill: #f7faff;
+}
+.table-wrap.lab-stage svg [fill='#F3EFE6'] {
+  fill: #eef3fc;
+}
+.table-wrap.lab-stage svg [stroke='#8A8175'],
+.table-wrap.lab-stage svg [stroke='#D5CBBC'],
+.table-wrap.lab-stage svg [stroke='#B8AE9C'] {
+  stroke: #93a7c4;
+}
+.table-wrap.lab-stage svg > g > rect[fill='#E7C99A'][width='400'][height='32'],
+.table-wrap.lab-stage svg rect[fill='#E7C99A'][width='400'][height='32'] {
+  fill: #e6eefb;
+}
+.table-wrap.lab-stage svg rect[fill='#D7B27A'][width='400'][height='4'] {
+  fill: #b9cdea;
+}
+
+/* Этап 1, дополнение: подпись «повышенный уровень» тоже не меньше 13px. */
+.row-title .level {
+  font-size: 13px;
+}
+@media (min-width: 1400px) {
+  .row-title .level {
+    font-size: 14px;
+  }
+  /* Главная на 1920×1200: все классы (включая IX с 12 работами) помещаются без прокрутки. */
+  .shell .home .scroll {
+    padding-bottom: 24px;
+  }
+  .home-intro {
+    padding: 20px 24px;
+  }
+  .home-intro h1 {
+    font-size: clamp(30px, 2.2vw, 40px) !important;
+  }
+  .home-intro p {
+    font-size: 16px;
+  }
+  .home-steps {
+    margin-top: 14px;
+  }
+  .shell .home .section-title {
+    margin-top: 16px;
+    margin-bottom: 8px;
+  }
+  .shell .home .list {
+    gap: 10px;
+  }
+  .shell .home .row {
+    min-height: 72px;
+    padding: 12px 16px;
+  }
+}
+
+/* Этап 1, дополнение: мелкие подписи тем и правовых страниц — не меньше 13px. */
+.theme-also summary,
+.theme-gap summary,
+.theme-also li,
+.theme-gap li,
+.theme-rest,
+.legal-date,
+.legal code,
+.legal pre,
+.legal th,
+.legal td {
+  font-size: 13px;
+}
+
+/* Этап 1, дополнение: дата на правовых страницах и подписи тем. */
+.legal .legal-date {
+  font-size: 13px;
+}
+details.theme-also,
+details.theme-gap {
+  font-size: 13px;
+}
+details.theme-also summary,
+details.theme-gap summary {
+  font-size: 13px;
+}
+
+/* Этап 2: сцены уроков на кальке вместо кремовой бумаги. */
+.stage-wrap svg [fill='#FFFDF8'],
+.stage-wrap svg [fill='#fffdf8'] {
+  fill: #f7faff;
+}
+.stage-wrap svg [fill='#F3ECE0'],
+.stage-wrap svg [fill='#f3ece0'] {
+  fill: transparent;
+}
+
+/* Этап 1, дополнение: прибор «на столе» в комплекте читается, а не тает. */
+.tray .tray-item.used {
+  color: #3d4f68;
+  opacity: 1;
+  background: #eef3fb;
+  border-color: #b9c9e2;
+}
+.tray .tray-item.used svg {
+  color: #157f43;
+  opacity: 1;
+}
+
+/* Этап 1, дополнение: подпись прибора в комплекте — не меньше 13px. */
+.tray .tray-item,
+.tray .tray-head,
+.tray .tray-fold {
+  font-size: 13px;
+}
+@media (min-width: 1400px) {
+  .tray .tray-item {
+    font-size: 14px;
+  }
+}
+
+/* Этап 1, дополнение: подписи комплекта на 390×844 — не меньше 13px, в том числе в сетке «many». */
+.tray .tray-items.many .tray-item,
+.tray .tray-items:has(> .tray-item:nth-child(5)) .tray-item,
+.tray .tray-item > span {
+  font-size: 13px;
+}
+
+/* =====================================================================
+   P0/P1/P2: производительность, читаемость и широкие экраны.
+   ===================================================================== */
+
+/* Комплект: слова не рвутся посередине. */
+.tray .tray-item > span {
+  overflow-wrap: normal;
+  hyphens: none;
+  word-break: keep-all;
+}
+/* Пять приборов на 390 px: две строки по три карточки, подписи целиком. */
+@media (max-width: 640px) {
+  .dock.five {
+    height: calc(196px + var(--safe-b));
+  }
+  .tray .tray-items.five {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+  }
+  .tray .tray-items.five .tray-item {
+    flex: 0 0 calc((100% - 12px) / 3);
+    height: 64px;
+  }
+}
+
+/* P1-5. Урок на широком мультиборде: крупнее сцена и подпись, меньше пустоты снизу. */
+@media (min-width: 1400px) {
+  .lesson-screen .scroll {
+    display: flex;
+    flex-direction: column;
+  }
+  .lesson-screen .lesson {
+    width: 100%;
+    max-width: 1600px;
+    grid-template-columns: minmax(0, 1.9fr) minmax(400px, 0.95fr);
+    gap: 38px;
+    margin-top: auto;
+    margin-bottom: auto;
+    padding: 10px 28px 28px;
+    align-items: center;
+  }
+  .lesson-screen .lesson-stage {
+    top: 8px;
+    align-self: center;
+  }
+  .lesson-screen .lesson-stage .stage-wrap,
+  .lesson-screen .lesson-stage.compact .stage-wrap {
+    max-width: none;
+    margin: 0;
+  }
+  .lesson-screen .lesson-side .caption {
+    margin-top: 12px;
+    min-height: 0;
+    font-size: 32px;
+    line-height: 1.28;
+  }
+  .lesson-screen .lesson-side .lesson-card {
+    padding: 18px 20px;
+    font-size: 18px;
+  }
+  .lesson-screen .lesson-side .lesson-card .legend li {
+    font-size: 17px;
+  }
+  .lesson-screen .lesson-side .lesson-card .legend-sym {
+    font-size: 22px;
+  }
+  .lesson-screen .lesson-side .lesson-card .example-card .given,
+  .lesson-screen .lesson-side .lesson-card .solution {
+    font-size: 22px;
+  }
+  .lesson-screen .lesson-side .lesson-card .summary-card ol {
+    font-size: 19px;
+  }
+  .lesson-screen .lesson-side .story-controls {
+    margin-top: 18px;
+    gap: 10px;
+  }
+  .lesson-screen .lesson-side .story-controls .ctl {
+    width: 56px;
+    height: 56px;
+  }
+  .lesson-screen .lesson-side .story-controls .ctl.primary {
+    width: 64px;
+    height: 64px;
+  }
+  .lesson-screen .lesson-side .story-controls .btn.small {
+    min-height: 48px;
+    padding: 0 18px;
+    font-size: 16px;
+  }
+}
+
+/* P1-6. Проверка тетради: миллиметровка и тёмный пульт в языке темы. */
+.check-screen {
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(900px 500px at 88% -8%, rgba(47, 107, 255, 0.1), transparent 70%),
+    radial-gradient(700px 420px at 0% 108%, rgba(255, 91, 58, 0.07), transparent 70%),
+    linear-gradient(var(--grid-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+    linear-gradient(var(--grid-minor) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px);
+  background-size: auto, auto, 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+}
+.check-screen .bar {
+  background: transparent;
+  border-bottom: 1px solid var(--line);
+}
+.check-screen .check-hero {
+  color: #e8f0ff;
+  border: 1px solid rgba(120, 160, 255, 0.28);
+  border-radius: 22px;
+  background-color: var(--navy);
+  background-image:
+    radial-gradient(520px 220px at 100% 0%, rgba(47, 107, 255, 0.35), transparent 70%),
+    linear-gradient(rgba(120, 170, 255, 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(120, 170, 255, 0.09) 1px, transparent 1px);
+  background-size: auto, 40px 40px, 40px 40px;
+  box-shadow: 0 24px 50px -28px rgba(12, 27, 48, 0.55);
+}
+.check-screen .check-hero h2 {
+  color: #fff;
+}
+.check-screen .check-hero p {
+  color: #b7c7e2;
+}
+.check-screen .check-hero .mark {
+  background: var(--spark);
+  color: #081627;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15), 0 0 24px rgba(255, 91, 58, 0.5);
+}
+.check-screen .check-hero .btn.ghost {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(160, 190, 255, 0.4);
+  color: #e8f0ff;
+  box-shadow: none;
+}
+.check-screen .photo-wrap {
+  background: #081627;
+  border: 1px solid rgba(130, 175, 255, 0.32);
+  box-shadow: 0 18px 40px -26px rgba(12, 27, 48, 0.55);
+}
+.check-screen .info {
+  background: #10233f;
+  color: #dbe6f7;
+  border: 1px solid rgba(130, 175, 255, 0.25);
+}
+.check-screen .info.bad {
+  background: #3a1b1b;
+  color: #ffd6d6;
+  border-color: rgba(255, 120, 120, 0.35);
+}
+.check-screen .measured {
+  background: var(--navy);
+  border: 1px dashed rgba(130, 175, 255, 0.42);
+  color: #dbe6f7;
+}
+.check-screen .measured b {
+  color: #fff;
+}
+.check-screen .results .result {
+  border: 1px solid var(--line-2);
+  background: var(--card);
+  box-shadow: 0 1px 2px rgba(12, 27, 48, 0.05);
+}
+.check-screen .results .result.bad {
+  border-color: #f1b5b7;
+  background: var(--bad-soft);
+}
+.check-screen .sample-label {
+  background: rgba(8, 22, 39, 0.86);
+  color: #fff;
+  border: 1px solid rgba(130, 175, 255, 0.3);
+}
+
+/* P2. Главная X: «Работа ЭДС» не растягивается в отдельную высокую строку. */
+@media (min-width: 1400px) {
+  .shell .home .list {
+    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  }
+  .shell .home .list .row {
+    padding: 12px 14px;
+  }
+  .shell .home .list .row-title {
+    font-size: 18px;
+    line-height: 1.25;
+  }
+}
+
+/* L19. Мобильный проход 390×844: читаемые подписи, крупные касания, панель ИИ не закрывает органы управления. */
+@media (max-width: 959px) {
+  /* Крупные переключатели разделов и режима урока. */
+  .tabs.seg button {
+    min-height: 44px;
+  }
+  .lesson-screen .bar .seg button {
+    min-height: 44px;
+    min-width: 46px;
+    padding: 0 10px;
+  }
+  /* Подзаголовки шапки переносятся, а не обрезаются многоточием. */
+  .work-screen .bar {
+    padding-top: calc(4px + var(--safe-t));
+    padding-bottom: 4px;
+  }
+  .work-screen .bar-title span,
+  .lesson-screen .bar-title span {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.2;
+  }
+  .lesson-screen .bar-title.clamp b {
+    display: block;
+    overflow: visible;
+    -webkit-line-clamp: unset;
+  }
+  /* ИИ-наставник на уроке — отдельная нижняя строка в потоке, не поверх кнопок и ползунков. */
+  .lesson-screen .ask-dock {
+    position: static;
+    order: 3;
+    flex: none;
+    align-self: stretch;
+    align-items: center;
+    justify-content: center;
+    max-width: none;
+    height: calc(68px + var(--safe-b));
+    padding: 6px 12px calc(10px + var(--safe-b));
+    border-top: 1px solid var(--line);
+    background: var(--paper);
+  }
+  .lesson-screen .ask-dock .ask-open {
+    width: 100%;
+    min-height: 52px;
+  }
+  /* Ползунок в свободном опыте: полоса 10 px, но зона касания 44 px. */
+  .control input[type='range'] {
+    height: 44px;
+    border-radius: 0;
+    background: transparent;
+  }
+  .control input[type='range']::-webkit-slider-runnable-track {
+    height: 10px;
+    border-radius: 99px;
+    background: linear-gradient(to right, var(--spark) var(--fill), var(--line) var(--fill));
+  }
+  .control input[type='range']::-webkit-slider-thumb {
+    margin-top: -9px;
+  }
+  .control input[type='range']::-moz-range-track {
+    height: 10px;
+    border-radius: 99px;
+    background: linear-gradient(to right, var(--spark) var(--fill), var(--line) var(--fill));
+  }
+  /* Ссылки в подвале — цель не меньше 44 px. */
+  .home-legal {
+    align-items: center;
+    gap: 0 6px;
+  }
+  .home-legal a,
+  .home-legal span,
+  .legal-links a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+  }
+  .legal-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0 4px;
+  }
+  /* Класс: подсказки-чипы и пустой стол наставника. */
+  .teacher-detail .chip-row.wrap button {
+    min-height: 44px;
+  }
+  .teacher-bench:has(> .info) {
+    height: auto;
+    min-height: 0;
+  }
+}
+
+/* Кнопки коуча на столе: цель касания 44 px. */
+.coach-ask {
+  min-height: 44px;
+}
+.coach-hide {
+  top: 0;
+  right: 0;
+  width: 44px;
+  height: 44px;
+}

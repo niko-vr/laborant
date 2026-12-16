@@ -1,0 +1,353 @@
+/*
+ * Class room motion.
+ * Uses the shared motion tokens when they exist; fallbacks keep the same
+ * language here: 160 ms state changes, 220 ms small entries, 320 ms panels,
+ * 8-16 px distances, no bounce.
+ */
+.teacher,
+.student-class-card,
+.video-backdrop {
+  --class-fast: var(--dur-fast, 160ms);
+  --class-base: var(--dur-base, 220ms);
+  --class-slow: var(--dur-slow, 320ms);
+  --class-ease-out: var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  --class-ease-in-out: var(--ease-in-out, cubic-bezier(0.4, 0, 0.2, 1));
+}
+
+/* Teacher controls: short press, calm state colour change. */
+.teacher .btn {
+  transition:
+    transform var(--class-fast) var(--class-ease-out),
+    box-shadow var(--class-fast) var(--class-ease-out),
+    filter var(--class-fast) var(--class-ease-out),
+    background-color var(--class-base) var(--class-ease-out),
+    border-color var(--class-base) var(--class-ease-out),
+    color var(--class-base) var(--class-ease-out);
+  touch-action: manipulation;
+}
+
+.teacher .student-card {
+  transition:
+    border-color var(--class-fast) var(--class-ease-out),
+    background-color var(--class-base) var(--class-ease-out),
+    transform var(--class-fast) var(--class-ease-out),
+    box-shadow var(--class-base) var(--class-ease-out);
+  touch-action: manipulation;
+}
+
+.teacher .student-card:active {
+  transform: scale(0.985);
+}
+
+/* A student just appeared online: one short entry, a dot pulse and a badge. */
+.teacher .student-card.is-joined {
+  box-shadow: 0 0 0 3px rgba(31, 164, 90, 0.14);
+  animation: class-card-joined var(--class-base) var(--class-ease-out) both;
+}
+
+@keyframes class-card-joined {
+  from {
+    transform: translateY(8px);
+    opacity: 0.72;
+  }
+}
+
+.teacher .student-joined {
+  flex: none;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--ok-soft);
+  color: #12663a;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.4;
+  white-space: nowrap;
+  animation: class-badge-in var(--class-base) var(--class-ease-out) both;
+}
+
+@keyframes class-badge-in {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}
+
+.teacher .dot.on {
+  position: relative;
+}
+
+.teacher .dot.on::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 2px solid rgba(31, 164, 90, 0.45);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.teacher .student-card.is-joined .dot.on::after {
+  animation: class-dot-pulse 1.2s var(--class-ease-out) 2;
+}
+
+@keyframes class-dot-pulse {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.65;
+  }
+  70%,
+  100% {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}
+
+/* Progress is a reading, not a decoration: move the bar to its new value. */
+.teacher .progress span {
+  transition: width var(--class-slow) var(--class-ease-out);
+}
+
+/* The report arrives below the header. */
+.teacher .class-brief {
+  animation: class-brief-in var(--class-base) var(--class-ease-out) both;
+}
+
+@keyframes class-brief-in {
+  from {
+    transform: translateY(-8px);
+    opacity: 0;
+  }
+}
+
+/* Student work panel opens as a panel, not a full-screen slide. */
+.teacher .teacher-detail {
+  animation: class-panel-in var(--class-slow) var(--class-ease-out) both;
+}
+
+@keyframes class-panel-in {
+  from {
+    transform: translateX(16px);
+    opacity: 0;
+  }
+}
+
+/* Video launcher states: colour and a small dot make the call state visible. */
+.teacher .video-open.is-on,
+.student-class-card .video-open.is-on {
+  background: var(--ok-soft);
+  border-color: var(--ok);
+  color: #12663a;
+  box-shadow: 0 3px 0 var(--ok);
+}
+
+.teacher .video-open.is-on.is-connecting,
+.student-class-card .video-open.is-on.is-connecting {
+  background: var(--spark-soft);
+  border-color: var(--spark);
+  color: #a33014;
+  box-shadow: 0 3px 0 var(--spark-edge);
+}
+
+.teacher .video-open.is-on.is-failed,
+.student-class-card .video-open.is-on.is-failed {
+  background: var(--bad-soft);
+  border-color: var(--bad);
+  color: #a12a2e;
+  box-shadow: 0 3px 0 #c13b40;
+}
+
+.video-live-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: class-live-dot 1.8s var(--class-ease-out) infinite;
+}
+
+@keyframes class-live-dot {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* Student class card. */
+.student-class-card .btn {
+  transition:
+    transform var(--class-fast) var(--class-ease-out),
+    box-shadow var(--class-fast) var(--class-ease-out),
+    filter var(--class-fast) var(--class-ease-out),
+    background-color var(--class-base) var(--class-ease-out),
+    border-color var(--class-base) var(--class-ease-out),
+    color var(--class-base) var(--class-ease-out);
+  touch-action: manipulation;
+}
+
+/* Video panel shell (VideoPanel.tsx). The live call uses VideoCall.tsx and its own styles in ux.css. */
+@keyframes video-backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.video-panel {
+  width: 100%;
+  max-width: 420px;
+  max-height: calc(100% - 12px);
+  overflow-y: auto;
+  padding: 16px;
+  border-radius: 24px;
+  background: var(--card);
+  border: 2px solid var(--line);
+  box-shadow: 0 18px 50px rgba(35, 33, 30, 0.24);
+  animation: video-panel-in var(--class-slow) var(--class-ease-out) both;
+}
+
+@keyframes video-panel-in {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+}
+
+.video-state {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 18px;
+  background: var(--paper);
+  border: 2px solid var(--line);
+  animation: video-state-in var(--class-base) var(--class-ease-out) both;
+}
+
+@keyframes video-state-in {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}
+
+.video-panel.is-connecting .video-state {
+  background: var(--spark-soft);
+  border-color: #ffd2c4;
+}
+
+.video-panel.is-joined .video-state {
+  background: var(--ok-soft);
+  border-color: #bfe6cf;
+}
+
+.video-panel.is-failed .video-state {
+  background: var(--bad-soft);
+  border-color: #f5c6c7;
+}
+
+.video-state-mark {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: var(--spark);
+}
+
+.video-panel.is-joined .video-state-mark {
+  background: var(--ok);
+}
+
+.video-panel.is-failed .video-state-mark {
+  background: var(--bad);
+}
+
+.video-panel.is-connecting .video-state-mark::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 18px;
+  border: 2px solid var(--spark);
+  opacity: 0;
+  animation: video-state-pulse 1.6s var(--class-ease-out) infinite;
+}
+
+@keyframes video-state-pulse {
+  0% {
+    transform: scale(0.86);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(1.14);
+    opacity: 0;
+  }
+}
+
+.video-state h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 900;
+}
+
+.video-state p {
+  margin: 4px 0 0;
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.video-state .video-next {
+  margin-top: 8px;
+  color: var(--bad);
+  font-weight: 800;
+}
+
+.video-mount {
+  margin-top: 12px;
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+.video-panel:not(.is-joined) .video-mount {
+  display: none;
+}
+
+.video-actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .teacher .teacher-detail,
+  .teacher .class-brief,
+  .teacher .student-card.is-joined,
+  .teacher .student-joined,
+  .teacher .student-card.is-joined .dot.on::after,
+  .teacher .video-live-dot,
+  .video-backdrop,
+  .video-panel,
+  .video-state,
+  .video-panel.is-connecting .video-state-mark::after {
+    animation: none !important;
+  }
+
+  .teacher .btn,
+  .teacher .student-card,
+  .teacher .progress span,
+  .student-class-card .btn {
+    transition: none !important;
+  }
+
+  .teacher .student-card.is-joined .dot.on::after,
+  .video-state-mark::after {
+    display: none;
+  }
+}

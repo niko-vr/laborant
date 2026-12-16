@@ -1,0 +1,109 @@
+{
+  "pages": 612,
+  "tiedShare": 0.09803921568627451,
+  "sourceLoadAlias": 0.5357142857142857,
+  "separable": {
+    "net": {
+      "n": 552,
+      "hit": 373
+    },
+    "linear": {
+      "n": 552,
+      "hit": 322
+    },
+    "rule": {
+      "n": 552,
+      "hit": 331
+    }
+  },
+  "tied": {
+    "net": {
+      "n": 60,
+      "hit": 0
+    },
+    "linear": {
+      "n": 60,
+      "hit": 0
+    },
+    "rule": {
+      "n": 60,
+      "hit": 0
+    }
+  },
+  "gap": 0.16,
+  "linearGap": 0.22,
+  "trainLoss": 0.28416431027239986,
+  "val": {
+    "pages": 153,
+    "tiedShare": 0.09803921568627451,
+    "sourceLoadAlias": 0.5357142857142857,
+    "separable": {
+      "net": {
+        "n": 138,
+        "hit": 117
+      },
+      "linear": {
+        "n": 138,
+        "hit": 118
+      },
+      "rule": {
+        "n": 138,
+        "hit": 97
+      }
+    },
+    "tied": {
+      "net": {
+        "n": 15,
+        "hit": 15
+      },
+      "linear": {
+        "n": 15,
+        "hit": 15
+      },
+      "rule": {
+        "n": 15,
+        "hit": 0
+      }
+    },
+    "gap": 0.16,
+    "linearGap": 0.22
+  },
+  "lab": {
+    "pages": 162,
+    "tiedShare": 0.037037037037037035,
+    "sourceLoadAlias": 0.21428571428571427,
+    "separable": {
+      "net": {
+        "n": 156,
+        "hit": 121
+      },
+      "linear": {
+        "n": 156,
+        "hit": 117
+      },
+      "rule": {
+        "n": 156,
+        "hit": 106
+      }
+    },
+    "tied": {
+      "net": {
+        "n": 6,
+        "hit": 3
+      },
+      "linear": {
+        "n": 6,
+        "hit": 2
+      },
+      "rule": {
+        "n": 6,
+        "hit": 0
+      }
+    },
+    "gap": 0.16,
+    "linearGap": 0.22
+  },
+  "aliasTrain": 0.6468253968253969,
+  "aliasVal": 0.5357142857142857,
+  "seconds": 0.8
+}

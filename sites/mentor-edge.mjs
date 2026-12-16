@@ -1,0 +1,261 @@
+/**
+ * Вызов Gemini без Postgres и без node:crypto.
+ * Тексты промптов живут здесь: и Node-маршрут, и воркер Freebuff берут их отсюда.
+ */
+
+export class MentorError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+const KEY = /^[A-Za-z0-9_]{1,16}$/;
+const IMAGE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+export const MAX_IMAGE = 3_500_000;
+export const GEMINI = { base: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-flash-latest' };
+
+function envOf(name) {
+  const fromProcess = typeof process !== 'undefined' ? process.env?.[name] : undefined;
+  if (typeof fromProcess === 'string') return fromProcess;
+  if (name === 'MENTOR_API_KEY') return globalThis.__LABORANT_MENTOR_KEY ?? '';
+  if (name === 'MENTOR_BASE_URL') return globalThis.__LABORANT_MENTOR_BASE ?? '';
+  if (name === 'MENTOR_MODEL') return globalThis.__LABORANT_MENTOR_MODEL ?? '';
+  return '';
+}
+
+export function config() {
+  const base = envOf('MENTOR_BASE_URL').trim() || GEMINI.base;
+  const model = envOf('MENTOR_MODEL').trim() || GEMINI.model;
+  const key = envOf('MENTOR_API_KEY').trim();
+  return base && model && key ? { base: base.replace(/\/+$/, ''), model, key } : null;
+}
+
+function str(v, max, what) {
+  if (typeof v !== 'string') throw new MentorError(400, `нет поля ${what}`);
+  const s = v.replace(/[\u0000-\u001f\u007f]/g, '').trim();
+  if (!s) throw new MentorError(400, `пустое поле ${what}`);
+  if (s.length > max) throw new MentorError(400, `${what}: не длиннее ${max} символов`);
+  return s;
+}
+
+export function cleanSpec(raw) {
+  const s = raw;
+  const text = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
+  if (!s || !Array.isArray(s.columns) || s.columns.length === 0 || s.columns.length > 12) throw new MentorError(400, 'нет описания таблицы');
+  const col = (c) => {
+    if (typeof c?.key !== 'string' || !KEY.test(c.key)) throw new MentorError(400, 'неверный столбец');
+    return { key: c.key, label: text(c.label, 40), unit: text(c.unit, 16) };
+  };
+  return { title: text(s.title, 120), trial: s.trial ? text(s.trial, 40) : undefined, columns: s.columns.map(col), result: s.result ? col(s.result) : undefined };
+}
+
+export function prompt(spec) {
+  const cols = spec.columns.map((c) => `"${c.key}" — столбец «${c.label}${c.unit ? `, ${c.unit}` : ''}»`).join('; ');
+  return [
+    `На фото — страница школьной тетради по физике, лабораторная «${spec.title}».`,
+    `Найди таблицу опытов и перепиши числа из каждой строки. Ключи: ${cols}.`,
+    spec.trial ? `Если в строке есть подпись опыта («${spec.trial}»), положи её в "trial".` : '',
+    spec.result ? `Отдельно найди итог «${spec.result.label}» (${spec.result.unit}) и положи его в "result".` : '',
+    'Десятичную запятую переводи в точку. Ничего не исправляй и не досчитывай: только то, что написано.',
+    'Ответь одним JSON без пояснений: {"readable": true|false, "rows": [{"trial": string|null, "values": {ключ: число}}], "result": число|null}.',
+    'Если страницу или таблицу не разобрать — {"readable": false, "rows": [], "result": null}.',
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+export function parseAnswer(text, spec) {
+  const m = text.match(/\{[\s\S]*\}/);
+  if (!m) return { readable: false, rows: [] };
+  let raw;
+  try {
+    raw = JSON.parse(m[0]);
+  } catch {
+    return { readable: false, rows: [] };
+  }
+  const num = (v) => {
+    const n = typeof v === 'number' ? v : typeof v === 'string' ? Number(v.replace(',', '.').replace(/[^\d.+-eE]/g, '')) : NaN;
+    return Number.isFinite(n) ? n : undefined;
+  };
+  const keys = new Set(spec.columns.map((c) => c.key));
+  const rows = (Array.isArray(raw.rows) ? raw.rows : []).slice(0, 12).map((r) => {
+    const values = {};
+    for (const [k, v] of Object.entries(r?.values ?? {})) {
+      const n = num(v);
+      if (keys.has(k) && n !== undefined) values[k] = n;
+    }
+    return { trial: typeof r?.trial === 'string' ? r.trial.slice(0, 40) : undefined, values };
+  });
+  const result = num(raw.result);
+  return { readable: raw.readable !== false && rows.some((r) => Object.keys(r.values).length > 0), rows: rows.filter((r) => Object.keys(r.values).length), result };
+}
+
+const clip = (v, max) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
+
+export function parseBrief(text, names) {
+  const known = new Set(names);
+  const m = text.match(/\{[\s\S]*\}/);
+  let raw = {};
+  if (m) {
+    try {
+      raw = JSON.parse(m[0]);
+    } catch {
+      raw = {};
+    }
+  }
+  const seen = new Set();
+  const look = (Array.isArray(raw.look) ? raw.look : [])
+    .slice(0, 12)
+    .map((row) => ({ name: clip(row?.name, 40), why: clip(row?.why, 180) }))
+    .filter((row) => known.has(row.name) && row.why && !seen.has(row.name) && seen.add(row.name));
+  const lead = clip(raw.lead, 240);
+  const rest = clip(raw.rest, 320);
+  if (!lead && look.length === 0) throw new MentorError(502, 'модель не собрала доклад');
+  return { lead: lead || 'Смотри тех, кто в списке.', look: look.slice(0, 8), rest };
+}
+
+export function cleanPage(image) {
+  if (typeof image !== 'string' || image.length > MAX_IMAGE || !IMAGE.test(image)) throw new MentorError(400, 'нужна фотография JPEG, PNG или WebP');
+  return image;
+}
+
+export function briefPrompt(lines, photos) {
+  return [
+    'Ты менеджер класса на уроке физики. Учитель просит один доклад по всем ученикам сразу.',
+    'Каждый ученик дан одной строкой: шаг, ошибка и показания приборов. Если у строки есть пометка «фото тетради», следом в сообщении идёт эта фотография.',
+    'Опирайся на показания и на то, что видно на фото. Не добавляй людей, которых нет в списке. Не выдумывай числа, которых нет ни в строке, ни на фото.',
+    'В lead — одна фраза, с чего учителю начать. Если у нескольких одна и та же ошибка, назови её здесь.',
+    'В look — к кому подойти, по одному короткому why. Тех, кто справляется сам, не дублируй в look: собери их в rest одной фразой.',
+    photos.length ? `Фото в этом докладе: ${photos.map((p) => p.name).join(', ')}.` : 'Фото тетрадей в этом докладе нет.',
+    'Ответь одним JSON без пояснений: {"lead":"...","look":[{"name":"...","why":"..."}],"rest":"..."}.',
+    '',
+    ...lines,
+  ].join('\n');
+}
+
+function messageContent(text, photos) {
+  if (!photos.length) return text;
+  return [
+    { type: 'text', text },
+    ...photos.flatMap((p) => [
+      { type: 'text', text: `Фото тетради: ${p.name}` },
+      { type: 'image_url', image_url: { url: p.image } },
+    ]),
+  ];
+}
+
+async function complete(content, ms) {
+  const cfg = config();
+  if (!cfg) throw new MentorError(503, 'not_configured');
+  const res = await fetch(`${cfg.base}/chat/completions`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${cfg.key}` },
+    body: JSON.stringify({ model: cfg.model, temperature: 0, messages: [{ role: 'user', content }] }),
+    signal: AbortSignal.timeout(ms),
+  });
+  if (!res.ok) throw new MentorError(502, `модель ответила ${res.status}`);
+  const data = await res.json();
+  const out = data.choices?.[0]?.message?.content;
+  return typeof out === 'string' ? out : '';
+}
+
+export async function askBrief(lines, names, photos = []) {
+  const text = await complete(messageContent(briefPrompt(lines, photos), photos), photos.length ? 60_000 : 30_000);
+  return parseBrief(text, names);
+}
+
+export function cleanAsk(raw) {
+  const b = raw ?? {};
+  if (b.place !== 'lesson' && b.place !== 'bench') throw new MentorError(400, 'нет места');
+  const optional = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, max) : '');
+  return {
+    place: b.place,
+    title: str(b.title, 160, 'тема'),
+    step: optional(b.step, 500),
+    readings: optional(b.readings, 800),
+    question: str(b.question, 400, 'вопрос'),
+  };
+}
+
+export function studentPrompt(ask) {
+  return [
+    'Ты наставник «Лаборант» на школьном уроке физики. Отвечай только по-русски, два-три коротких предложения.',
+    'Помогай наводящими вопросами и подсказками. Не называй готовое число, итог формулы и правильный вариант теста — никогда не давай готовый ответ.',
+    'Опирайся только на шаг и показания ниже. Если числа нет в показаниях, не выдумывай его.',
+    `Место: ${ask.place === 'lesson' ? 'урок' : 'лабораторный стол'}.`,
+    `Тема: ${ask.title}.`,
+    ask.step ? `Сейчас на экране: ${ask.step}` : '',
+    ask.readings ? `Показания приборов: ${ask.readings}` : 'Показаний приборов пока нет.',
+    `Вопрос ученика: ${ask.question}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+export function explainPrompt(fact) {
+  return [
+    'Ты говоришь вслух вывод, который уже посчитала локальная модель по тетради. Два или три коротких предложения по-русски.',
+    'Не выбирай другую ситуацию и не называй победителя, если вывод — ничья.',
+    'Не добавляй чисел, которых нет в строках ниже.',
+    fact.tie ? 'Сейчас ничья. Так и скажи. Если ниже есть шаг, назови его.' : 'Назови одну ситуацию из списка, без других версий.',
+    `Ничья: ${fact.tie ? 'да' : 'нет'}.`,
+    `Ситуации: ${fact.named.join('; ')}.`,
+    fact.step ? `Шаг: ${fact.step}` : 'Шага нет.',
+    ...fact.lines,
+  ].join('\n');
+}
+
+export function cleanVerdict(raw) {
+  const b = raw ?? {};
+  const text = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, max) : '');
+  const named = Array.isArray(b.named) ? b.named.map((name) => text(name, 80)).filter(Boolean).slice(0, 6) : [];
+  if (!named.length) throw new MentorError(400, 'нет вывода');
+  const lines = Array.isArray(b.lines) ? b.lines.map((line) => text(line, 120)).filter(Boolean).slice(0, 8) : [];
+  return { tie: b.tie === true, named, step: text(b.step, 200) || null, lines };
+}
+
+export async function explainVerdict(fact) {
+  const text = clip(await complete(explainPrompt(fact), 20_000), 420);
+  if (!text) throw new MentorError(502, 'модель не ответила');
+  return text;
+}
+
+export async function askStudent(ask) {
+  const text = clip(await complete(studentPrompt(ask), 25_000), 420);
+  if (!text) throw new MentorError(502, 'модель не ответила');
+  return text;
+}
+
+export async function askHint(line, photo) {
+  const hint = [
+    'Учитель физики просит одну короткую подсказку ученику. Не называй готовое число и не решай работу за него.',
+    'Укажи, на что смотреть: шкалу, расхождение тетради с приборами или ошибку на столе. Одно-два предложения.',
+    line,
+  ].join('\n');
+  const photos = photo ? [{ name: 'ученик', image: photo }] : [];
+  const text = clip(await complete(messageContent(hint, photos), photo ? 45_000 : 20_000), 280);
+  if (!text) throw new MentorError(502, 'модель не написала подсказку');
+  return text;
+}
+
+export async function recognize(image, spec) {
+  const cfg = config();
+  if (!cfg) throw new MentorError(503, 'not_configured');
+  if (typeof image !== 'string' || image.length > MAX_IMAGE || !IMAGE.test(image)) throw new MentorError(400, 'нужна фотография JPEG, PNG или WebP до 2,5 МБ');
+  const res = await fetch(`${cfg.base}/chat/completions`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${cfg.key}` },
+    body: JSON.stringify({
+      model: cfg.model,
+      temperature: 0,
+      messages: [{ role: 'user', content: [{ type: 'text', text: prompt(spec) }, { type: 'image_url', image_url: { url: image } }] }],
+    }),
+    signal: AbortSignal.timeout(45_000),
+  });
+  if (!res.ok) throw new MentorError(502, `сервис распознавания ответил ${res.status}`);
+  const data = await res.json();
+  const content = data.choices?.[0]?.message?.content;
+  const text = typeof content === 'string' ? content : Array.isArray(content) ? content.map((p) => p?.text ?? '').join('') : '';
+  return parseAnswer(text, spec);
+}

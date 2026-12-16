@@ -1,0 +1,33 @@
+{
+  "name": "laborant",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5180",
+    "build": "tsc --noEmit && tsc -p tsconfig.server.json && vite build && node scripts/migrate.mjs",
+    "preview": "vite preview --host 127.0.0.1 --port 5181",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.2.17",
+    "@fontsource/caveat": "5.3.1",
+    "@fontsource/nunito": "5.3.1",
+    "@fontsource/stix-two-text": "^5.1.0",
+    "motion": "^15.0.2",
+    "pg": "^8.13.1",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "tesseract.js": "^5.1.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@types/pg": "^8.11.10",
+    "@types/react": "18.3.12",
+    "@types/react-dom": "18.3.1",
+    "@vitejs/plugin-react": "4.3.4",
+    "typescript": "5.6.3",
+    "vite": "6.4.6",
+    "vitest": "2.1.9"
+  }
+}

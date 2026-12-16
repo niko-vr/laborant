@@ -1,0 +1,32 @@
+# dependencies and build output
+node_modules/
+dist/
+*.tsbuildinfo
+
+# local databases
+.pglite/
+*.sqlite
+*.db
+
+# env and secrets (keys live in Freebuff Secrets, never in git)
+.env
+.env.*
+!.env.example
+.dev.vars
+*.pem
+*.key
+
+# logs, caches, editor and OS files
+*.log
+npm-debug.log*
+.cache/
+.vite/
+coverage/
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# OCR training data outside the shipped asset
+*.traineddata
+!public/tesseract/eng.traineddata.gz

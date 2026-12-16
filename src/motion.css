@@ -1,0 +1,484 @@
+/*
+ * Laborant motion system: shared overrides.
+ * Tokens mirror src/motion.ts; screens must use these variables, not local timings.
+ */
+
+:root {
+  --dur-fast: 140ms;
+  --dur-base: 220ms;
+  --dur-slow: 320ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --press-distance: 4px;
+  --press-scale: 0.97;
+  --icon-press-scale: 0.94;
+  --nudge-distance: 8px;
+  --enter-distance: 12px;
+  --enter-scale: 0.98;
+  --sheet-distance: 24px;
+  --focus-ring: 3px solid var(--volt);
+  --focus-offset: 2px;
+  /* «Чертёж»: длительности фонового движения. Только добавлены, старые токены не менялись. */
+  --dur-ambient-grid: 90s;
+  --dur-ambient-wave: 12s;
+  --dur-ambient-breathe: 3.2s;
+  --dur-ambient-flow: 0.9s;
+  --dur-ambient-spark: 560ms;
+  --dur-ambient-reveal: 480ms;
+  --dur-ambient-step: 640ms;
+  --dur-ambient-hint: 900ms;
+}
+
+/* Screen enter: short distance, no overshoot. */
+.screen {
+  animation: screen-in var(--dur-base) var(--ease-out);
+}
+
+@keyframes screen-in {
+  from {
+    transform: translateX(var(--enter-distance));
+    opacity: 0;
+  }
+}
+
+@keyframes screen-back {
+  from {
+    transform: translateX(calc(var(--enter-distance) * -1));
+    opacity: 0;
+  }
+}
+
+/* Buttons: fast press with a real scale, travel and shade on touch. */
+.btn {
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    filter var(--dur-fast) var(--ease-out);
+  touch-action: manipulation;
+}
+
+.btn:active {
+  transform: translateY(var(--press-distance)) scale(var(--press-scale));
+  box-shadow: 0 0 0 var(--edge);
+  filter: brightness(0.96);
+}
+
+.btn.ghost:active {
+  box-shadow: 0 0 0 var(--line-2);
+  transform: translateY(3px) scale(var(--press-scale));
+  filter: brightness(0.97);
+}
+
+.icon-btn {
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    filter var(--dur-fast) var(--ease-out);
+  touch-action: manipulation;
+}
+
+.icon-btn:active {
+  background: var(--line);
+  transform: scale(var(--icon-press-scale));
+  filter: brightness(0.95);
+}
+
+/* Coach bubble (tooltip over the bench): nudge 8px, scale 0.98, no bounce. */
+.coach {
+  animation: pop var(--dur-base) var(--ease-out);
+}
+
+@keyframes pop {
+  from {
+    transform: translateX(-50%) translateY(var(--nudge-distance)) scale(var(--enter-scale));
+    opacity: 0;
+  }
+}
+
+/* Lab note dock: 12px slide-in from the left, no overshoot, no pop. */
+.note {
+  animation: note-slide var(--dur-base) var(--ease-out);
+}
+
+@keyframes note-slide {
+  from {
+    transform: translateX(calc(var(--enter-distance) * -1));
+    opacity: 0;
+  }
+}
+
+/* Shared reveal for results, captions and lesson cards. */
+@keyframes drop {
+  from {
+    transform: translateY(calc(var(--enter-distance) * -1));
+    opacity: 0;
+  }
+}
+
+.result {
+  animation: drop var(--dur-base) var(--ease-out) backwards;
+}
+
+.caption,
+.lesson-card {
+  animation: drop var(--dur-base) var(--ease-out);
+}
+
+/* Modals: scrim fade and sheet from 24px, never a full-height slide. */
+.scrim {
+  animation: fade var(--dur-base) var(--ease-out);
+}
+
+.sheet {
+  animation: sheet-up var(--dur-slow) var(--ease-out);
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(var(--sheet-distance));
+    opacity: 0;
+  }
+}
+
+/* Lessons: color and step changes use tokens. */
+.legend li {
+  transition: color var(--dur-base) var(--ease-out);
+}
+
+.solution .step {
+  transform: translateY(var(--nudge-distance));
+  transition:
+    opacity var(--dur-slow) var(--ease-out),
+    transform var(--dur-slow) var(--ease-out);
+}
+
+.quiz-option {
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    filter var(--dur-fast) var(--ease-out);
+  touch-action: manipulation;
+}
+
+.quiz-option:active:not(:disabled) {
+  transform: translateY(3px) scale(var(--press-scale));
+  box-shadow: none;
+  filter: brightness(0.96);
+}
+
+.stage-wrap {
+  transition: max-width var(--dur-slow) var(--ease-in-out);
+}
+
+/* Toast: 220ms, 8px from the top edge, scale 0.98. */
+.hint-toast {
+  animation: toast-in var(--dur-base) var(--ease-out);
+}
+
+@keyframes toast-in {
+  from {
+    transform: translateY(calc(var(--nudge-distance) * -1)) scale(var(--enter-scale));
+    opacity: 0;
+  }
+}
+
+/* Class and teacher surfaces. */
+.student-card {
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out),
+    filter var(--dur-fast) var(--ease-out);
+  touch-action: manipulation;
+}
+
+.progress span {
+  transition: width var(--dur-slow) var(--ease-out);
+}
+
+.teacher-detail {
+  animation: screen-in var(--dur-base) var(--ease-out);
+}
+
+/* Shared press feedback for every remaining control. */
+.grade,
+.row,
+.seg button,
+.chip-row button,
+.side-item,
+.student-card,
+.tray-fold,
+.ask-open,
+.ask-close,
+.coach-ask,
+.coach-hide,
+.tray-fold-close,
+.story-controls .ctl,
+.class-brief li button,
+.tray-item > .tray-plus {
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    filter var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+  touch-action: manipulation;
+}
+
+.grade:active,
+.row:active,
+.seg button:active,
+.chip-row button:active,
+.side-item:active,
+.student-card:active,
+.tray-fold:active,
+.ask-open:active,
+.ask-close:active,
+.coach-ask:active,
+.coach-hide:active,
+.tray-fold-close:active,
+.story-controls .ctl:active,
+.class-brief li button:active,
+.tray-item > .tray-plus:active {
+  transform: scale(var(--press-scale));
+  filter: brightness(0.95);
+}
+
+.tray-item {
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    filter var(--dur-fast) var(--ease-out);
+}
+
+.tray-item:active {
+  filter: brightness(0.96);
+}
+
+/* Focus rings: instant, same ring on every control. */
+button:focus-visible,
+a:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+.field input:focus-visible,
+.hint-form textarea:focus-visible,
+.ask-input:focus-visible,
+.control input[type='range']:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+  border-color: var(--spark);
+}
+
+.list .row:focus-visible,
+.chip-row button:focus-visible {
+  outline-offset: -3px;
+}
+
+.hint-toast :focus-visible {
+  outline-color: #fff;
+}
+
+/* Tooltip: fast nudge on hover/focus, hidden on touch. */
+[data-tooltip] {
+  position: relative;
+}
+
+[data-tooltip]::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + var(--nudge-distance));
+  z-index: 60;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, var(--nudge-distance));
+  transition:
+    opacity var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+[data-tooltip]:hover::after,
+[data-tooltip]:focus-visible::after {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+@media (hover: none) {
+  [data-tooltip]::after {
+    display: none;
+  }
+}
+
+/* Reduced motion turns every token off; press shade stays visible. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+    --dur-slow: 0ms;
+    --press-distance: 0px;
+    --press-scale: 1;
+    --icon-press-scale: 1;
+    --nudge-distance: 0px;
+    --enter-distance: 0px;
+    --enter-scale: 1;
+    --sheet-distance: 0px;
+    --dur-ambient-grid: 0ms;
+    --dur-ambient-wave: 0ms;
+    --dur-ambient-breathe: 0ms;
+    --dur-ambient-flow: 0ms;
+    --dur-ambient-spark: 0ms;
+    --dur-ambient-reveal: 0ms;
+    --dur-ambient-step: 0ms;
+    --dur-ambient-hint: 0ms;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .wire-flow,
+  .scan,
+  .screen,
+  .coach,
+  .note,
+  .hint-toast,
+  .scrim,
+  .sheet,
+  .teacher-detail,
+  .result,
+  .caption,
+  .lesson-card {
+    animation: none !important;
+  }
+
+  .scan {
+    top: 50%;
+  }
+
+  [data-tooltip]::after {
+    transition: none;
+  }
+}
+
+/* First screen and class entry (from motion/01-first-screen), on the shared tokens above. */
+@keyframes home-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes home-back {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+}
+
+@keyframes item-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* On launch there is nowhere to return from, so the first screen settles in.
+   On the way back from a lab it slides from the left, as before. */
+.screen.home:not(.back) {
+  animation: home-enter var(--dur-slow) var(--ease-out) both;
+}
+
+.screen.home.back {
+  animation: home-back var(--dur-slow) var(--ease-out) both;
+}
+
+.home .home-top .wordmark,
+.home .home-intro {
+  animation: item-rise var(--dur-base) var(--ease-out) both;
+}
+
+.home .home-top .wordmark {
+  animation-delay: 0ms;
+}
+
+.home .home-intro {
+  animation-delay: 50ms;
+}
+
+@keyframes class-field-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes class-room-in {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+
+.class-grid > .class-card {
+  animation: item-rise var(--dur-base) var(--ease-out) both;
+}
+
+.class-grid > .class-card:nth-child(2) {
+  animation-delay: 60ms;
+}
+
+/* The class code is the first thing to fill in: it arrives after the card heading. */
+.class-grid .field-code {
+  animation: class-field-in var(--dur-base) var(--ease-out) 90ms both;
+}
+
+.class-card .field input {
+  transition: border-color var(--dur-fast) var(--ease-in-out), box-shadow var(--dur-fast) var(--ease-in-out);
+}
+
+.class-card .field input:focus {
+  box-shadow: 0 0 0 3px var(--spark-soft);
+}
+
+.class-card .btn {
+  transition: transform 70ms, box-shadow 70ms, filter 120ms, opacity var(--dur-fast) var(--ease-in-out);
+}
+
+/* After a join the class room comes from the right: the user moved forward. */
+.class-room {
+  margin-top: 14px;
+  animation: class-room-in var(--dur-slow) var(--ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen.home,
+  .screen.home *,
+  .class-grid,
+  .class-grid *,
+  .class-room,
+  .class-room * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
