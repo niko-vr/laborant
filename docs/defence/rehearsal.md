@@ -4,7 +4,8 @@
 - Live site: https://laborant.freebuff.site/
 - Browser: Chromium (Playwright, full browser), viewport 1920×1200.
 - Branch: `freebuff/l37-rehearsal`, base `main` `0a2adc7`.
-- Task due: 17.12.2026 12:00. Scenario/cheat-sheet/print pack say 17.12.2026 16:10 — confirm the real time.
+- Slot confirmed with the user: 17.12.2026 16:10. (The task text said 12:00; fixed.)
+- Follow-up doc fixes are marked in the Risks list and in the final section.
 - Source note: `docs/defence/script.md` is not in the repository (checked `main` `0a2adc7` and all branches). The rehearsal used `docs/defence/scenario.md`. No “gap map” section or file exists in the repo; `scenario.md` ends at the one-pager.
 
 ## Live build during the rehearsal
@@ -82,17 +83,29 @@ What matches live wording: «Проверить тетрадь», «Посмот
 
 ## Risks
 
-1. **Step 8 (deploy during defence):** a live redeploy during the rehearsal broke an already-open tab — the old lazy `Check` chunk returned HTML and the screen went blank. Reload before the demo and do not deploy during the defence.
-2. **Step 8 (script text):** scenario says the sample page shows the U/I error in row 2; live PR #15 sample is all-green and «Сеть по честной странице» is hidden. Update the spoken text.
-3. **Step 8 (scroll):** check rows are below the fold; scroll down before showing them.
-4. **Step 9 (script text):** scenario says «1 из 36 работ» and button «Открыть снова»; live shows «1 из 36 выполнено» and a done row (click it → intro → «К столу»). Update the spoken text.
-5. **Step 10 / step 5 (offline claims):** scenario and cheat sheet say there is no offline shell and cold reload fails; live has a service worker and offline cold reload works. Update both docs.
-6. **Mentor (if shown live):** real answer took 53.1 s, over 30 s and close to the 60 s server timeout. Do not rely on a live mentor answer inside the 10-minute talk without a prepared fallback.
-7. **Step 8 / notebook scan:** local OCR reads clean printed numbers (0.3 s) but failed gracefully on a gridded printed page; handwriting is not supported. For the live scan use a clean printed page or «Посмотреть на примере».
-8. **Step 4 / assets:** video is in `docs/video/walkthrough.mp4`, not `docs/defence/`; `backup.mp4` is absent; `docs/defence/script.md` and the “gap map” are absent. Fix paths and script source before the defence.
-9. **Prep / time:** task says due 17.12 12:00; scenario, cheat sheet and print pack say 16:10. Confirm the real slot.
-10. **Cheat sheet:** several status lines are stale (main hash, tests, mentor off, offline absent, D1). Update before the defence.
+1. **OPEN (documented): Step 8 (deploy during defence).** A live redeploy during the rehearsal broke an already-open tab — the old lazy `Check` chunk returned HTML and the screen went blank. `scenario.md` and `print-pack.html` now say: reload before the demo and do not deploy during the defence. The operational risk stays until the defence is over.
+2. **FIXED: Step 8 (script text).** Scenario and print pack now describe the all-green sample after PR #15; the U/I error line is removed.
+3. **FIXED: Step 8 (scroll).** Scenario and print pack now say to scroll down before showing the check rows.
+4. **FIXED: Step 9 (script text).** Scenario and print pack now use «1 из 36 выполнено», no «Открыть снова» button, and reopening through the done row → intro → «К столу».
+5. **FIXED: Steps 10 and 5 (offline claims).** Scenario, cheat sheet and print pack now say the service worker is live and offline cold reload opens the cached home screen.
+6. **OPEN (documented): Mentor (if shown live).** Real answer took 53.1 s on gpt-6.1-sol, over 30 s and close to the 60 s server timeout. Scenario, cheat sheet and print pack now give this timing and a fallback; the wait risk stays.
+7. **OPEN (documented): Step 8 / notebook scan.** Local OCR reads clean printed numbers (0.3 s) but failed gracefully on a gridded printed page; handwriting is not supported. Cheat sheet states the limit; for the live scan use a clean printed page or «Посмотреть на примере».
+8. **OPEN: Step 4 / assets.** Video is still in `docs/video/walkthrough.mp4`, not `docs/defence/`; `backup.mp4`, `docs/defence/script.md` and the “gap map” are still absent. Print pack and scenario are updated, but these files/paths remain open.
+9. **FIXED: Prep / time.** The user confirmed the real slot: 17.12.2026 16:10; all docs use 16:10.
+10. **FIXED: Cheat sheet.** Main hash, test count, mentor status, offline shell, D1/class, tab name and lesson count are updated to live build `index-l9cSzIyj.js` / main `0a2adc7`.
 
-## Verdict
+## Verdict (original, before doc fixes)
 
 **Not ready as-is.** The live app passes the full scenario on the final build with zero console errors, the mentor answers, the notebook scan works on clean printed numbers, class mode works, the one-pager works, and the print pack/video open. The defence is blocked by stale talk materials: `scenario.md` and `cheat-sheet.md` contradict the live site on steps 8, 9, 10 and the mentor/offline status; `script.md` and the gap map are missing; the video path is wrong; and the live mentor wait is 53.1 s. After those docs are updated, the app itself is ready.
+
+## Follow-up fixes (16.12.2026, PR #21)
+
+- `scenario.md`: steps 8 and 9 updated to the live all-green sample, scroll, «1 из 36 выполнено» and reopening through the done row; step 10 uses «Лабораторные»; offline claims in the talk and section 5 updated to the live service worker; mentor timing 53 s on gpt-6.1-sol and fallback added; reload/no-deploy rule added; slot fixed at 16:10; test count 2060 in 61 files; lesson count 186 across 18 themes.
+- `cheat-sheet.md`: main `0a2adc7` and build `index-l9cSzIyj.js`; 61 test files / 2060 tests; mentor live with timing and fallback; offline shell exists; D1/class works; «Лабораторные» instead of «Работы»; 186 lessons across 18 themes (IX 45, X 74, XI 67; 25 themes total, no lessons in VII–VIII).
+- `print-pack.html` + rebuilt PDF: same live test count, all-green sample, scroll, step 9 wording, «Лабораторные», offline shell, mentor timing/fallback, 186 lessons, reload/no-deploy rule.
+- `numbers.md`: current main `0a2adc7`, tree, 61 files / 2060 tests, updated group counts, `solve()` count 38 and emf 9/9.
+- Checks run on the branch: `npx vitest run` (61 files, 2060 tests), `npx tsc --noEmit`, `npx tsc -p tsconfig.server.json`, `npm run build`, `python3 docs/defence/print/build.py` and PDF page/text check. Live verification of lesson counts: IX 45, X 74, XI 67 = 186.
+
+## Verdict after doc fixes
+
+**Ready for the defence**, with the open risks documented above: mentor latency (53 s on gpt-6.1-sol; fallback written), deploy freeze and tab reload, notebook scan reads only clean printed numbers, and `docs/defence/script.md`, the gap map and `backup.mp4` are still absent (video is `docs/video/walkthrough.mp4`). The live app and all updated speaker documents now match build `index-l9cSzIyj.js` / main `0a2adc7`.
