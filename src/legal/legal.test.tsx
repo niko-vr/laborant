@@ -55,6 +55,7 @@ describe('правовые страницы', () => {
     for (const page of [privacy, terms]) {
       expect(page).toContain('Автор проекта «Лаборант»');
       expect(page).not.toContain('Каскад');
+      expect(page).not.toMatch(/Ступчик|Юлиан|Yulian|Stupchik|Дубн|Гродн|Мостов|школа имени|niko-vr/i);
     }
   });
 

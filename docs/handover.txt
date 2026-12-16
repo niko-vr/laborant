@@ -1,0 +1,15 @@
+Каскад — передача
+
+Текущая ветка: main
+Тесты: npm test
+Сборка: npm run build
+git clone https://github.com/niko-vr/kaskad.git
+Подготовка после клона: npm ci
+
+Полный прогон 12.12.2026: 103 файла, 1119 тестов, все прошли.
+Сборка: tsc --noEmit, vite build, service worker, worker bundle.
+
+Тег kaskad-13.12 не менялся.
+Комната 5ZH5Y не менялась.
+
+GitHub: https://github.com/niko-vr/kaskad.git (ветка main).
