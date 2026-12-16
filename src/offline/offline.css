@@ -1,0 +1,51 @@
+.offline-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  overflow: auto;
+  background: #fbf7f0;
+  color: #221f1a;
+}
+
+.offline-card {
+  width: 100%;
+  max-width: 420px;
+  text-align: center;
+}
+
+.offline-mark {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 20px;
+  display: grid;
+  place-items: center;
+  border-radius: 20px;
+  background: #ff5b3a;
+  box-shadow: 0 10px 24px rgb(255 91 58 / 22%);
+}
+
+.offline-card h1 {
+  margin: 0 0 12px;
+  font-size: 28px;
+  line-height: 1.15;
+}
+
+.offline-card p {
+  margin: 0 0 10px;
+  color: #6f685f;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.offline-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.offline-actions a.btn {
+  text-decoration: none;
+}

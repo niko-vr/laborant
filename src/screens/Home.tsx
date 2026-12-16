@@ -2,6 +2,7 @@ import { lazy, Suspense, useState } from 'react';
 import { GRADES, LABS, shownTitle, type Grade } from '../data/labs';
 import { labFor } from '../labs/registry';
 import { Icon } from '../ui/Icon';
+import { OfflineBoundary } from '../offline/OfflineScreen';
 const Topics = lazy(() => import('./Topics').then((m) => ({ default: m.Topics })));
 const ClassPanel = lazy(() => import('../class/ClassPanel').then((m) => ({ default: m.ClassPanel })));
 import type { Hint } from '../class/api';
@@ -60,14 +61,18 @@ export function Home({ grade, setGrade, done, onOpen, back, tab, setTab, onExpla
         </div>
 
         {tab === 'topics' && (
-          <Suspense fallback={null}>
-            <Topics grade={grade} onOpen={onExplain} />
-          </Suspense>
+          <OfflineBoundary key={`topics-${grade}`} resetKey={`topics-${grade}`}>
+            <Suspense fallback={null}>
+              <Topics grade={grade} onOpen={onExplain} />
+            </Suspense>
+          </OfflineBoundary>
         )}
         {tab === 'class' && (
-          <Suspense fallback={null}>
-            <ClassPanel hints={hints} />
-          </Suspense>
+          <OfflineBoundary key={`class-${grade}`} resetKey={`class-${grade}`}>
+            <Suspense fallback={null}>
+              <ClassPanel hints={hints} />
+            </Suspense>
+          </OfflineBoundary>
         )}
 
         {tab === 'labs' && (
