@@ -67,6 +67,26 @@ describe('видео-объяснение наставника', () => {
     ).toThrow(/неверное значение/);
   });
 
+  it('отклоняет лишние поля и кодоподобные строки, а не запускает и не рисует их', () => {
+    const steps = SAMPLE.steps;
+    const bad = (patch: Record<string, unknown>) => JSON.stringify({ ...SAMPLE, ...patch });
+    expect(() => parseVideoScene(bad({ code: 'canvas.getContext("2d").fillRect(0, 0, 9, 9)' }))).toThrow(/лишнее поле/);
+    expect(() =>
+      parseVideoScene(bad({ steps: [{ ...steps[0], script: 'alert(1)' }, steps[1], steps[2]] })),
+    ).toThrow(/лишнее поле/);
+    expect(() =>
+      parseVideoScene(bad({ steps: [{ ...steps[0], text: '<script>alert(1)</script>' }, steps[1], steps[2]] })),
+    ).toThrow(/недопустимый текст/);
+    expect(() =>
+      parseVideoScene(bad({ steps: [{ ...steps[0], formula: '() => fetch("/x")' }, steps[1], steps[2]] })),
+    ).toThrow(/недопустимый текст/);
+    expect(() =>
+      parseVideoScene(
+        bad({ steps: [{ ...steps[0], numbers: [{ label: 'U', value: 4.5, unit: 'В', onClick: 'alert(1)' }] }, steps[1], steps[2]] }),
+      ),
+    ).toThrow(/лишнее поле/);
+  });
+
   it('спрашивает Astra через MENTOR_API_KEY и возвращает разобранную сцену', async () => {
     vi.stubEnv('MENTOR_BASE_URL', '');
     vi.stubEnv('MENTOR_MODEL', '');
