@@ -284,7 +284,7 @@ function StudentCard({
       {sum && <div className="student-stage">{STAGE[sum.stage]}</div>}
       {sum && sum.labId && (
         <div className="progress" aria-label={`Опытов ${sum.trials} из ${sum.minRows}`}>
-          <span style={{ width: `${Math.min(100, (sum.trials / Math.max(1, sum.minRows)) * 100)}%` }} />
+          <span style={{ transform: `scaleX(${Math.min(1, sum.trials / Math.max(1, sum.minRows))})` }} />
         </div>
       )}
       {bad ? <div className="student-bad">{bad}</div> : sum?.coach ? <div className="student-coach">{sum.coach}</div> : null}
