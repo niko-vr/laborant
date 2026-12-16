@@ -28,6 +28,8 @@ afterEach(() => {
   g.__LABORANT_MENTOR_KEY = '';
   g.__LABORANT_MENTOR_BASE = '';
   g.__LABORANT_MENTOR_MODEL = '';
+  g.__LABORANT_MENTOR_WIRE_API = '';
+  g.__LABORANT_MENTOR_REASONING_EFFORT = undefined;
 });
 
 describe('маршрут /api/explain-video в воркере', () => {
@@ -75,5 +77,22 @@ describe('маршрут /api/explain-video в воркере', () => {
     expect(outside.status).toBe(403);
     const invalid = await worker.fetch(post({ place: 'bench', title: 'Ом', question: '' }), { MENTOR_API_KEY: 'test-key' });
     expect(invalid.status).toBe(400);
+  });
+});
+
+describe('MENTOR_REASONING_EFFORT в воркере', () => {
+  it('по умолчанию low, значение из env переопределяет, пустая строка выключает поле', async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ status: 'completed', output_text: JSON.stringify(SAMPLE) }), { headers: { 'content-type': 'application/json' } }));
+    vi.stubGlobal('fetch', fetchMock);
+    const base = { MENTOR_API_KEY: 'test-key', MENTOR_WIRE_API: 'responses' };
+    const sent = (i: number) => JSON.parse(String((fetchMock.mock.calls[i] as unknown as [string, RequestInit])[1].body));
+    expect((await worker.fetch(post(ASK), base)).status).toBe(200);
+    expect(sent(0).reasoning).toEqual({ effort: 'low' });
+    expect((await worker.fetch(post(ASK), { ...base, MENTOR_REASONING_EFFORT: 'medium' })).status).toBe(200);
+    expect(sent(1).reasoning).toEqual({ effort: 'medium' });
+    expect((await worker.fetch(post(ASK), { ...base, MENTOR_REASONING_EFFORT: '' })).status).toBe(200);
+    expect('reasoning' in sent(2)).toBe(false);
+    expect((await worker.fetch(post(ASK), base)).status).toBe(200);
+    expect(sent(3).reasoning).toEqual({ effort: 'low' });
   });
 });

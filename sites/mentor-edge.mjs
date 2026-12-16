@@ -26,12 +26,27 @@ function envOf(name) {
   return '';
 }
 
+const EFFORT = /^[a-z_-]{1,20}$/;
+
+/**
+ * Reasoning effort for the Responses API. Unset means 'low' (the relay's default High costs
+ * 30-90 s per answer); an explicitly empty MENTOR_REASONING_EFFORT means no reasoning field at all.
+ */
+function reasoningEffort() {
+  const fromProcess = typeof process !== 'undefined' ? process.env?.MENTOR_REASONING_EFFORT : undefined;
+  const raw = typeof fromProcess === 'string' ? fromProcess : globalThis.__LABORANT_MENTOR_REASONING_EFFORT;
+  if (typeof raw !== 'string') return 'low';
+  const value = raw.trim().toLowerCase();
+  if (!value) return '';
+  return EFFORT.test(value) ? value : 'low';
+}
+
 function configWith(fallback) {
   const base = envOf('MENTOR_BASE_URL').trim() || fallback.base;
   const model = envOf('MENTOR_MODEL').trim() || fallback.model;
   const key = envOf('MENTOR_API_KEY').trim();
   const wire = envOf('MENTOR_WIRE_API').trim().toLowerCase() === 'responses' ? 'responses' : 'chat';
-  return base && model && key ? { base: base.replace(/\/+$/, ''), model, key, wire } : null;
+  return base && model && key ? { base: base.replace(/\/+$/, ''), model, key, wire, effort: reasoningEffort() } : null;
 }
 
 export function config() {
@@ -292,21 +307,37 @@ async function responsesJson(res) {
 }
 
 async function responsesText(cfg, content, ms, failMessage) {
+  // One timeout covers the first request and every fallback retry.
   const signal = AbortSignal.timeout(ms);
-  const send = (withTemperature) =>
+  let withTemperature = true;
+  let withReasoning = Boolean(cfg.effort);
+  const send = () =>
     fetch(`${cfg.base}/responses`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${cfg.key}` },
-      body: JSON.stringify({ model: cfg.model, ...(withTemperature ? { temperature: 0 } : {}), stream: true, input: responsesInput(content) }),
+      body: JSON.stringify({
+        model: cfg.model,
+        ...(withTemperature ? { temperature: 0 } : {}),
+        ...(withReasoning ? { reasoning: { effort: cfg.effort } } : {}),
+        stream: true,
+        input: responsesInput(content),
+      }),
       signal,
     });
   let res;
   try {
-    res = await send(true);
-    // Reasoning models on the Responses API reject temperature; retry once without it.
-    if (res.status === 400) {
+    res = await send();
+    // Reasoning models reject temperature; some relays/models reject reasoning.effort.
+    // Each rejected field is dropped at most once (so at most three requests), then we give up.
+    while (res.status === 400) {
       const detail = await res.text().catch(() => '');
-      res = /temperature/i.test(detail) ? await send(false) : new Response(detail, { status: 400 });
+      if (withTemperature && /temperature/i.test(detail)) withTemperature = false;
+      else if (withReasoning && /reasoning|effort/i.test(detail)) withReasoning = false;
+      else {
+        res = new Response(detail, { status: 400 });
+        break;
+      }
+      res = await send();
     }
   } catch (error) {
     if (error?.name === 'TimeoutError' || error?.name === 'AbortError') {
