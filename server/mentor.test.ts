@@ -372,13 +372,14 @@ describe('mentor reasoning effort on the Responses API', () => {
     expect(bodyOf(fetchMock, 2).reasoning).toEqual({ effort: 'low' });
   });
 
-  it('does not send reasoning on the chat completions wire', async () => {
+  it('does not send the Responses-style reasoning object on the chat completions wire', async () => {
     env();
     vi.stubEnv('MENTOR_WIRE_API', 'chat');
     const fetchMock = vi.fn(async () => json({ choices: [{ message: { content: 'Ок.' } }] }));
     vi.stubGlobal('fetch', fetchMock);
     await askStudent(cleanAsk(ASK));
     expect('reasoning' in bodyOf(fetchMock, 0)).toBe(false);
+    expect(bodyOf(fetchMock, 0).reasoning_effort).toBe('low');
   });
 
   it('retries once without reasoning when the relay rejects it, keeping temperature', async () => {
@@ -455,5 +456,101 @@ describe('mentor reasoning effort on the Responses API', () => {
     vi.stubGlobal('fetch', fetchMock);
     await expect(askStudent(cleanAsk(ASK))).rejects.toMatchObject({ status: 502, message: 'модель не ответила вовремя' });
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('mentor reasoning_effort on the Chat Completions API', () => {
+  const ASK = { place: 'lesson', title: 'Закон Ома', step: 'Меняем R', readings: 'U=4,5 В', question: 'Почему ток меньше?' };
+  const env = () => {
+    vi.stubEnv('MENTOR_WIRE_API', 'chat');
+    vi.stubEnv('MENTOR_BASE_URL', 'https://chat.example/v1');
+    vi.stubEnv('MENTOR_MODEL', 'gpt-oss-120b');
+    vi.stubEnv('MENTOR_API_KEY', 'k');
+  };
+  const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
+  const ok = (content = 'Ок.') => json({ choices: [{ message: { content } }] });
+  const bodyOf = (fetchMock: ReturnType<typeof vi.fn>, i: number) => JSON.parse(String((fetchMock.mock.calls[i] as [string, RequestInit])[1].body));
+  const urlOf = (fetchMock: ReturnType<typeof vi.fn>, i: number) => (fetchMock.mock.calls[i] as [string, RequestInit])[0];
+  const signalOf = (fetchMock: ReturnType<typeof vi.fn>, i: number) => (fetchMock.mock.calls[i] as [string, RequestInit])[1].signal;
+
+  it('sends top-level reasoning_effort low by default next to model, temperature and messages', async () => {
+    env();
+    const fetchMock = vi.fn(async () => ok());
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(askStudent(cleanAsk(ASK))).resolves.toBe('Ок.');
+    expect(urlOf(fetchMock, 0)).toBe('https://chat.example/v1/chat/completions');
+    const sent = bodyOf(fetchMock, 0);
+    expect(sent.reasoning_effort).toBe('low');
+    expect(Object.keys(sent).sort()).toEqual(['messages', 'model', 'reasoning_effort', 'temperature']);
+  });
+
+  it('MENTOR_REASONING_EFFORT overrides it; an empty value omits reasoning_effort', async () => {
+    env();
+    vi.stubEnv('MENTOR_REASONING_EFFORT', 'medium');
+    const fetchMock = vi.fn(async () => ok());
+    vi.stubGlobal('fetch', fetchMock);
+    await askStudent(cleanAsk(ASK));
+    expect(bodyOf(fetchMock, 0).reasoning_effort).toBe('medium');
+    vi.stubEnv('MENTOR_REASONING_EFFORT', '');
+    await askStudent(cleanAsk(ASK));
+    expect('reasoning_effort' in bodyOf(fetchMock, 1)).toBe(false);
+    expect(Object.keys(bodyOf(fetchMock, 1)).sort()).toEqual(['messages', 'model', 'temperature']);
+  });
+
+  it('photo recognition on the chat wire sends reasoning_effort too', async () => {
+    env();
+    const fetchMock = vi.fn(async () => ok('{"readable":false,"rows":[]}'));
+    vi.stubGlobal('fetch', fetchMock);
+    await recognize(IMG, SPEC);
+    expect(bodyOf(fetchMock, 0)).toMatchObject({ model: 'gpt-oss-120b', temperature: 0, reasoning_effort: 'low' });
+  });
+
+  it('drops reasoning_effort on a 400 that mentions it, keeping temperature', async () => {
+    env();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(json({ error: { message: "Unrecognized request argument supplied: reasoning_effort" } }, 400))
+      .mockResolvedValueOnce(ok());
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(askStudent(cleanAsk(ASK))).resolves.toBe('Ок.');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(bodyOf(fetchMock, 0).reasoning_effort).toBe('low');
+    expect('reasoning_effort' in bodyOf(fetchMock, 1)).toBe(false);
+    expect(bodyOf(fetchMock, 1).temperature).toBe(0);
+  });
+
+  it('drops temperature then effort, at most two retries, all on one timeout signal', async () => {
+    env();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(json({ error: { message: "Unsupported parameter: 'temperature'." } }, 400))
+      .mockResolvedValueOnce(json({ error: { message: 'Invalid value for effort: low' } }, 400))
+      .mockResolvedValueOnce(ok());
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(askStudent(cleanAsk(ASK))).resolves.toBe('Ок.');
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect('temperature' in bodyOf(fetchMock, 1)).toBe(false);
+    expect(bodyOf(fetchMock, 1).reasoning_effort).toBe('low');
+    expect(Object.keys(bodyOf(fetchMock, 2)).sort()).toEqual(['messages', 'model']);
+    expect(signalOf(fetchMock, 0)).toBeInstanceOf(AbortSignal);
+    expect(signalOf(fetchMock, 1)).toBe(signalOf(fetchMock, 0));
+    expect(signalOf(fetchMock, 2)).toBe(signalOf(fetchMock, 0));
+  });
+
+  it('gives up after both fields were dropped and reports the 400', async () => {
+    env();
+    const fetchMock = vi.fn(async () => json({ error: { message: 'temperature and reasoning_effort both bad' } }, 400));
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(askStudent(cleanAsk(ASK))).rejects.toMatchObject({ status: 502, message: 'модель ответила 400' });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not retry an effort 400 when MENTOR_REASONING_EFFORT is empty', async () => {
+    env();
+    vi.stubEnv('MENTOR_REASONING_EFFORT', '');
+    const fetchMock = vi.fn(async () => json({ error: { message: 'reasoning not available' } }, 400));
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(askStudent(cleanAsk(ASK))).rejects.toMatchObject({ status: 502, message: 'модель ответила 400' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

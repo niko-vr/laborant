@@ -29,7 +29,7 @@ function envOf(name) {
 const EFFORT = /^[a-z_-]{1,20}$/;
 
 /**
- * Reasoning effort for the Responses API. Unset means 'low' (the relay's default High costs
+ * Reasoning effort: reasoning.effort on the Responses API, reasoning_effort on Chat Completions. Unset means 'low' (the relay's default High costs
  * 30-90 s per answer); an explicitly empty MENTOR_REASONING_EFFORT means no reasoning field at all.
  */
 function reasoningEffort() {
@@ -351,18 +351,45 @@ async function responsesText(cfg, content, ms, failMessage) {
   return readResponsesStream(res);
 }
 
+/**
+ * POST to /chat/completions with temperature 0 and top-level reasoning_effort (when set).
+ * Mirrors responsesText: on a 400 that names temperature or reasoning/effort, that field is
+ * dropped once and the request repeated (at most two retries), all under one timeout signal.
+ */
+async function chatCompletions(cfg, messages, ms) {
+  const signal = AbortSignal.timeout(ms);
+  let withTemperature = true;
+  let withEffort = Boolean(cfg.effort);
+  const send = () =>
+    fetch(`${cfg.base}/chat/completions`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${cfg.key}` },
+      body: JSON.stringify({
+        model: cfg.model,
+        ...(withTemperature ? { temperature: 0 } : {}),
+        ...(withEffort ? { reasoning_effort: cfg.effort } : {}),
+        messages,
+      }),
+      signal,
+    });
+  let res = await send();
+  while (res.status === 400) {
+    const detail = await res.text().catch(() => '');
+    if (withTemperature && /temperature/i.test(detail)) withTemperature = false;
+    else if (withEffort && /reasoning|effort/i.test(detail)) withEffort = false;
+    else return new Response(detail, { status: 400 });
+    res = await send();
+  }
+  return res;
+}
+
 async function complete(content, ms, fallback = GEMINI) {
   const cfg = configWith(fallback);
   if (!cfg) throw new MentorError(503, 'not_configured');
   if (cfg.wire === 'responses') return responsesText(cfg, content, ms, 'модель ответила');
   let res;
   try {
-    res = await fetch(`${cfg.base}/chat/completions`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', authorization: `Bearer ${cfg.key}` },
-      body: JSON.stringify({ model: cfg.model, temperature: 0, messages: [{ role: 'user', content }] }),
-      signal: AbortSignal.timeout(ms),
-    });
+    res = await chatCompletions(cfg, [{ role: 'user', content }], ms);
   } catch {
     throw new MentorError(502, 'модель не ответила');
   }
@@ -584,16 +611,11 @@ export async function recognize(image, spec) {
     );
     return parseAnswer(text, spec);
   }
-  const res = await fetch(`${cfg.base}/chat/completions`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', authorization: `Bearer ${cfg.key}` },
-    body: JSON.stringify({
-      model: cfg.model,
-      temperature: 0,
-      messages: [{ role: 'user', content: [{ type: 'text', text: prompt(spec) }, { type: 'image_url', image_url: { url: image } }] }],
-    }),
-    signal: AbortSignal.timeout(45_000),
-  });
+  const res = await chatCompletions(
+    cfg,
+    [{ role: 'user', content: [{ type: 'text', text: prompt(spec) }, { type: 'image_url', image_url: { url: image } }] }],
+    45_000,
+  );
   if (!res.ok) throw new MentorError(502, `сервис распознавания ответил ${res.status}`);
   const data = await res.json();
   const content = data.choices?.[0]?.message?.content;
