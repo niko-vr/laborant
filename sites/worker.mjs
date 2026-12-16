@@ -20,6 +20,7 @@ function arm(env) {
   globalThis.__LABORANT_MENTOR_KEY = typeof env?.MENTOR_API_KEY === 'string' ? env.MENTOR_API_KEY.trim() : '';
   globalThis.__LABORANT_MENTOR_BASE = typeof env?.MENTOR_BASE_URL === 'string' ? env.MENTOR_BASE_URL.trim() : '';
   globalThis.__LABORANT_MENTOR_MODEL = typeof env?.MENTOR_MODEL === 'string' ? env.MENTOR_MODEL.trim() : '';
+  globalThis.__LABORANT_MENTOR_WIRE_API = typeof env?.MENTOR_WIRE_API === 'string' ? env.MENTOR_WIRE_API.trim() : '';
   return edge.config();
 }
 
