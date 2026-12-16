@@ -98,6 +98,8 @@ export function createSwRuntime(options: {
     Request,
     Headers,
     URL,
+    setTimeout,
+    clearTimeout,
     console,
   };
   sandbox['globalThis'] = sandbox;

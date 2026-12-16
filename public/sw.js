@@ -6,10 +6,12 @@
  *   GET отдаётся из кэша, остальные запросы получают JSON 503.
  * - Статика и оболочка: сначала кэш. Открытые экраны и их ленивые чанки
  *   попадают в кэш при первой загрузке; повторно работают без сети.
- * - Навигация: сначала кэш нужной страницы; в сети кэш тихо обновляется.
- *   Если страница не сохранена, без сети показывается offline.html.
+ * - Навигация: сначала сеть с таймаутом 3 с. Свежая страница сразу
+ *   кладётся в кэш; если сеть не ответила или упала, отдаётся сохранённая
+ *   оболочка. Если страница не сохранена, показывается offline.html.
  */
 const VERSION = 'v1';
+const NAVIGATION_TIMEOUT_MS = 3000;
 const SHELL_CACHE = `laborant-shell-${VERSION}`;
 const ASSET_CACHE = `laborant-assets-${VERSION}`;
 const API_CACHE = `laborant-api-${VERSION}`;
@@ -113,34 +115,40 @@ async function offlineResponse() {
   });
 }
 
-async function navigationResponse(request, event) {
+async function fetchWithTimeout(request) {
+  let timer;
+  try {
+    return await Promise.race([
+      fetch(request),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('navigation timeout')), NAVIGATION_TIMEOUT_MS);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function navigationResponse(request) {
   const url = new URL(request.url);
   const key = url.pathname === '/' && url.search === '' ? SHELL_KEY : request.url;
   const shell = await caches.open(SHELL_CACHE);
-  const cached = await shell.match(key);
-
-  if (cached) {
-    // Кэш отдаём сразу. Свежую страницу забираем в фоне, если сеть есть.
-    event.waitUntil(
-      fetch(request)
-        .then(async (res) => {
-          if (!res || !res.ok) return;
-          const type = res.headers.get('content-type') || '';
-          if (type.includes('text/html')) await shell.put(key, res.clone());
-        })
-        .catch(() => undefined),
-    );
-    return cached;
-  }
 
   try {
-    const res = await fetch(request);
+    const res = await fetchWithTimeout(request);
     if (res && res.ok) {
       const type = res.headers.get('content-type') || '';
       if (type.includes('text/html')) await shell.put(key, res.clone());
+      return res;
     }
-    return res;
+
+    const cached = await shell.match(key);
+    if (cached) return cached;
+    if (res) return res;
+    return offlineResponse();
   } catch {
+    const cached = await shell.match(key);
+    if (cached) return cached;
     return offlineResponse();
   }
 }
@@ -230,7 +238,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   if (request.mode === 'navigate') {
-    event.respondWith(navigationResponse(request, event));
+    event.respondWith(navigationResponse(request));
     return;
   }
   event.respondWith(assetResponse(request));
