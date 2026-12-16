@@ -1,7 +1,7 @@
 # «Чертёж» — этапы 1 и 2: отчёт
 
 - Ветка: `freebuff/ui-redesign` от `grok/theme-lab` (f9db2ab).
-- PR: [#18](https://github.com/niko-vr/kaskad/pull/18) → база `freebuff/laborant-character`, draft, не смержен. После мержа #17 перевести PR на `main`.
+- PR: #18 → база `freebuff/laborant-character`, draft, не смержен. После мержа #17 перевести PR на `main`.
 - Публичный предпросмотр ветки: **https://ui-redesign-53eh71-preview.freebuff.site/** (Freebuff Sites, окружение preview, HTTP 200 без входа; production не публиковался). Старый dev-preview `pv-…freebuff.site` отдаёт 403 без входа по устройству Freebuff; общий preview-сайт «Каскад: текстовый проход» принадлежит другому чату и не перезаписывался.
 
 ## Этап 1 — что изменено
