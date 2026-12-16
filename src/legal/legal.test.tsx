@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { JITSI_DOMAIN } from '../class/VideoCall';
@@ -34,26 +35,38 @@ describe('правовые страницы', () => {
     expect(privacy).toContain('Удалить мои данные');
     expect(privacy).toContain('Скачать мои данные');
     expect(privacy).toContain('Удалить класс');
-    expect(privacy).toContain('https://jarvisai.to/v1');
+    expect(privacy).toContain('generativelanguage.googleapis.com');
     expect(privacy).toContain(JITSI_DOMAIN);
     expect(privacy).toContain('laborant_seat');
   });
 
-  it('поставщик ИИ назван честно: посредник jarvisai.to в Китае, обучение и продажа данных', () => {
-    expect(privacy).not.toMatch(/Gemini|generativelanguage/);
-    expect(privacy).toContain('сервис-посредник jarvisai.to');
-    expect(privacy).toContain('Китае (КНР)');
-    expect(privacy).toContain('вышестоящим поставщикам моделей ИИ');
-    expect(privacy).toContain('для обучения моделей');
-    expect(privacy).toContain('продавать, лицензировать и сублицензировать');
-    expect(privacy).toContain('посредник может их сохранить');
+  it('поставщик ИИ назван честно: Google Gemini (США), бесплатный тариф, улучшение моделей', () => {
+    expect(privacy).toContain('ИИ-наставник — Google Gemini');
+    expect(privacy).toContain('Google LLC, США');
+    expect(privacy).toContain('бесплатным тарифом Gemini API');
+    expect(privacy).toContain('улучшать и разрабатывать свои продукты, сервисы и технологии машинного обучения');
+    expect(privacy).toContain('люди-проверяющие могут читать');
+    expect(privacy).toContain('до 8 фото тетрадей');
+    expect(privacy).toContain('США, где находится Google LLC');
     expect(privacy).toContain('только с согласия субъекта данных');
     expect(privacy).toContain('не отправляй фото с лицами и документами');
     expect(privacy).toContain('без ключа ИИ-функции выключены и ничего не отправляется');
+    const html = renderToStaticMarkup(<Legal kind="privacy" />);
+    expect(html).toContain('https://ai.google.dev/gemini-api/terms');
+    expect(html).toContain('https://policies.google.com/privacy');
     // STUN-серверы Google для запасного звонка — отдельная история, они остаются
     expect(privacy).toContain('stun.l.google.com');
-    expect(terms).not.toMatch(/Gemini/);
-    expect(terms).toContain('jarvisai.to');
+    expect(terms).toContain('Google Gemini (Google LLC, США)');
+    expect(terms).toContain('бесплатном тарифе');
+    // прежние посредники в действующей схеме не упоминаются
+    for (const page of [privacy, terms]) expect(page).not.toMatch(/Cerebras|jarvisai|nousai|贾维斯/i);
+  });
+
+  it('согласие при входе в класс называет поставщика ИИ: Google в США', () => {
+    const panel = readFileSync(new URL('../class/ClassPanel.tsx', import.meta.url), 'utf8').replace(/\s+/g, ' ');
+    expect(panel).toContain('ИИ-наставник Google Gemini в США');
+    expect(panel).toContain('Мне есть 16 лет, или мой родитель (законный представитель) разрешил');
+    expect(panel).not.toMatch(/Cerebras|jarvisai|nousai/i);
   });
 
   it('сводка вопросов для учителя названа с теми же числами, что в коде', () => {
