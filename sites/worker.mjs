@@ -75,6 +75,17 @@ export default {
     }
     if (path.startsWith('/api/')) return json({ error: 'not_found' }, 404);
 
+    // Service worker must update on the next visit, never from a long HTTP cache.
+    if (path === '/sw.js') {
+      const sw = await env.ASSETS.fetch(request);
+      if (sw.status !== 404) {
+        const headers = new Headers(sw.headers);
+        headers.set('cache-control', 'no-cache');
+        headers.set('service-worker-allowed', '/');
+        return new Response(sw.body, { status: sw.status, headers });
+      }
+    }
+
     const asset = await env.ASSETS.fetch(request);
     if (asset.status !== 404) return asset;
 
