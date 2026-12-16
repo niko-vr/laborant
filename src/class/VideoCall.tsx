@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { Icon } from '../ui/Icon';
 
 /**
@@ -622,8 +623,20 @@ function roomErrorText(error: unknown): string {
 type View = 'preview' | 'joining' | 'call' | 'webrtc';
 type MediaState = 'checking' | 'ready' | 'blocked';
 
-/** Звонок класса: встроенная комната свободного публичного Jitsi Meet, запасной вариант — WebRTC. */
-export function VideoCall({ code, selfName, auth, onClose }: Props) {
+/**
+ * Звонок класса: встроенная комната свободного публичного Jitsi Meet, запасной вариант — WebRTC.
+ *
+ * Окно рендерится порталом в .app (или body). Карточка ученика и экран
+ * анимируются через transform, а внутри предка с transform position: fixed
+ * считается от него, а не от окна браузера: фон получался высотой с карточку,
+ * и окно видео уезжало вверх за край экрана (обрезка при высоте 800–900 px).
+ */
+export function VideoCall(props: Props) {
+  const host = typeof document !== 'undefined' ? (document.querySelector('.app') ?? document.body) : null;
+  return host ? createPortal(<VideoCallDialog {...props} />, host) : <VideoCallDialog {...props} />;
+}
+
+function VideoCallDialog({ code, selfName, auth, onClose }: Props) {
   const [view, setView] = useState<View>('preview');
   const [attempt, setAttempt] = useState(0);
   const [room, setRoom] = useState('');
