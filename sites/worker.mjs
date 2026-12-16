@@ -24,6 +24,13 @@ function arm(env) {
   // Unset stays undefined (the edge defaults to 'low'); an explicit empty string turns reasoning off.
   globalThis.__LABORANT_MENTOR_REASONING_EFFORT =
     typeof env?.MENTOR_REASONING_EFFORT === 'string' ? env.MENTOR_REASONING_EFFORT.trim() : undefined;
+  // Optional vision config for image requests; each empty/unset field falls back to its MENTOR_* counterpart in the edge.
+  globalThis.__LABORANT_MENTOR_VISION_KEY = typeof env?.MENTOR_VISION_API_KEY === 'string' ? env.MENTOR_VISION_API_KEY.trim() : '';
+  globalThis.__LABORANT_MENTOR_VISION_BASE = typeof env?.MENTOR_VISION_BASE_URL === 'string' ? env.MENTOR_VISION_BASE_URL.trim() : '';
+  globalThis.__LABORANT_MENTOR_VISION_MODEL = typeof env?.MENTOR_VISION_MODEL === 'string' ? env.MENTOR_VISION_MODEL.trim() : '';
+  globalThis.__LABORANT_MENTOR_VISION_WIRE_API = typeof env?.MENTOR_VISION_WIRE_API === 'string' ? env.MENTOR_VISION_WIRE_API.trim() : '';
+  globalThis.__LABORANT_MENTOR_VISION_REASONING_EFFORT =
+    typeof env?.MENTOR_VISION_REASONING_EFFORT === 'string' ? env.MENTOR_VISION_REASONING_EFFORT.trim() : undefined;
   return edge.config();
 }
 

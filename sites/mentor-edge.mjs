@@ -23,6 +23,10 @@ function envOf(name) {
   if (name === 'MENTOR_BASE_URL') return globalThis.__LABORANT_MENTOR_BASE ?? '';
   if (name === 'MENTOR_MODEL') return globalThis.__LABORANT_MENTOR_MODEL ?? '';
   if (name === 'MENTOR_WIRE_API') return globalThis.__LABORANT_MENTOR_WIRE_API ?? '';
+  if (name === 'MENTOR_VISION_API_KEY') return globalThis.__LABORANT_MENTOR_VISION_KEY ?? '';
+  if (name === 'MENTOR_VISION_BASE_URL') return globalThis.__LABORANT_MENTOR_VISION_BASE ?? '';
+  if (name === 'MENTOR_VISION_MODEL') return globalThis.__LABORANT_MENTOR_VISION_MODEL ?? '';
+  if (name === 'MENTOR_VISION_WIRE_API') return globalThis.__LABORANT_MENTOR_VISION_WIRE_API ?? '';
   return '';
 }
 
@@ -49,8 +53,39 @@ function configWith(fallback) {
   return base && model && key ? { base: base.replace(/\/+$/, ''), model, key, wire, effort: reasoningEffort() } : null;
 }
 
+/** Vision effort: MENTOR_VISION_REASONING_EFFORT when set and non-empty, otherwise the main effort (including its "empty = off"). */
+function visionReasoningEffort() {
+  const fromProcess = typeof process !== 'undefined' ? process.env?.MENTOR_VISION_REASONING_EFFORT : undefined;
+  const raw = typeof fromProcess === 'string' ? fromProcess : globalThis.__LABORANT_MENTOR_VISION_REASONING_EFFORT;
+  const value = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
+  if (!value) return reasoningEffort();
+  return EFFORT.test(value) ? value : 'low';
+}
+
+/**
+ * Config for requests that carry an image. Every MENTOR_VISION_* field falls back to its MENTOR_* counterpart
+ * when unset or empty, so with no vision vars this is exactly configWith(fallback).
+ */
+function visionConfigWith(fallback) {
+  const base = envOf('MENTOR_VISION_BASE_URL').trim() || envOf('MENTOR_BASE_URL').trim() || fallback.base;
+  const model = envOf('MENTOR_VISION_MODEL').trim() || envOf('MENTOR_MODEL').trim() || fallback.model;
+  const key = envOf('MENTOR_VISION_API_KEY').trim() || envOf('MENTOR_API_KEY').trim();
+  const wireRaw = envOf('MENTOR_VISION_WIRE_API').trim() || envOf('MENTOR_WIRE_API').trim();
+  const wire = wireRaw.toLowerCase() === 'responses' ? 'responses' : 'chat';
+  return base && model && key ? { base: base.replace(/\/+$/, ''), model, key, wire, effort: visionReasoningEffort() } : null;
+}
+
 export function config() {
   return configWith(GEMINI);
+}
+
+export function visionConfig() {
+  return visionConfigWith(GEMINI);
+}
+
+/** True when chat-style content (string or parts array) includes an image part. */
+function hasImage(content) {
+  return Array.isArray(content) && content.some((part) => part?.type === 'image_url');
 }
 
 function str(v, max, what) {
@@ -384,7 +419,7 @@ async function chatCompletions(cfg, messages, ms) {
 }
 
 async function complete(content, ms, fallback = GEMINI) {
-  const cfg = configWith(fallback);
+  const cfg = hasImage(content) ? visionConfigWith(fallback) : configWith(fallback);
   if (!cfg) throw new MentorError(503, 'not_configured');
   if (cfg.wire === 'responses') return responsesText(cfg, content, ms, 'модель ответила');
   let res;
@@ -596,7 +631,7 @@ export async function askVideoScene(ask) {
 }
 
 export async function recognize(image, spec) {
-  const cfg = config();
+  const cfg = visionConfig();
   if (!cfg) throw new MentorError(503, 'not_configured');
   if (typeof image !== 'string' || image.length > MAX_IMAGE || !IMAGE.test(image)) throw new MentorError(400, 'нужна фотография JPEG, PNG или WebP до 2,5 МБ');
   if (cfg.wire === 'responses') {
