@@ -1,0 +1,39 @@
+{
+  "title": "Закон Ома: ток и сопротивление",
+  "duration": 12,
+  "steps": [
+    {
+      "text": "В цепи напряжение 4,5 В, резистор 10 Ом. По цепи идёт ток 0,45 А.",
+      "formula": "I = U / R",
+      "numbers": [
+        { "label": "U", "value": 4.5, "unit": "В" },
+        { "label": "R", "value": 10, "unit": "Ом" },
+        { "label": "I", "value": 0.45, "unit": "А" }
+      ],
+      "vectors": [],
+      "duration": 4
+    },
+    {
+      "text": "Увеличим сопротивление до 20 Ом. Напряжение то же, а ток стал меньше: 0,225 А.",
+      "formula": "I = 4,5 / 20 = 0,225 А",
+      "numbers": [
+        { "label": "U", "value": 4.5, "unit": "В" },
+        { "label": "R", "value": 20, "unit": "Ом" },
+        { "label": "I", "value": 0.225, "unit": "А" }
+      ],
+      "vectors": [],
+      "duration": 4
+    },
+    {
+      "text": "Сопротивление 30 Ом — ток ещё меньше: 0,15 А. Чем больше R, тем меньше I.",
+      "formula": "I = 4,5 / 30 = 0,15 А",
+      "numbers": [
+        { "label": "U", "value": 4.5, "unit": "В" },
+        { "label": "R", "value": 30, "unit": "Ом" },
+        { "label": "I", "value": 0.15, "unit": "А" }
+      ],
+      "vectors": [],
+      "duration": 4
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Icon } from '../ui/Icon';
 import { useSession } from '../class/session';
+import { ExplainVideo } from '../mentor-video/ExplainVideo';
 import { recordAsk } from './asks';
 
 type Line = { role: 'you' | 'mentor'; text: string };
@@ -27,6 +28,7 @@ export function Ask({
   const [lines, setLines] = useState<Line[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [asked, setAsked] = useState('');
   const inClass = useSession()?.role === 'student';
 
   async function send(event: FormEvent) {
@@ -35,6 +37,7 @@ export function Ask({
     if (!text || busy) return;
     setQuestion('');
     setError('');
+    setAsked(text);
     setLines((list) => [...list, { role: 'you', text }]);
     setBusy(true);
     try {
@@ -80,6 +83,7 @@ export function Ask({
               </p>
             ))}
           </div>
+          <ExplainVideo place={place} title={title} step={step} readings={readings} question={asked} />
           {error && <p className="ask-error">{error}</p>}
           <div className="ask-row">
             <input

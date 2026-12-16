@@ -17,6 +17,10 @@ export type Brief = { lead: string; look: { name: string; why: string }[]; rest:
 export type PagePhoto = { name: string; image: string };
 export type StudentAsk = { place: 'lesson' | 'bench'; title: string; step: string; readings: string; question: string };
 export type VerdictFact = { tie: boolean; named: string[]; step: string | null; lines: string[] };
+export type VideoNumber = { label: string; value: number; unit: string };
+export type VideoVector = { label: string; x: number; y: number };
+export type VideoStep = { text: string; formula?: string; numbers: VideoNumber[]; vectors: VideoVector[]; duration: number };
+export type VideoScene = { title: string; duration: number; steps: VideoStep[] };
 
 export function config(): { base: string; model: string; key: string; wire: 'chat' | 'responses' } | null;
 export function cleanSpec(raw: unknown): Spec;
@@ -31,6 +35,9 @@ export function studentPrompt(ask: StudentAsk): string;
 export function explainPrompt(fact: VerdictFact): string;
 export function cleanVerdict(raw: unknown): VerdictFact;
 export function explainVerdict(fact: VerdictFact): Promise<string>;
+export function parseVideoScene(text: string): VideoScene;
+export function videoPrompt(ask: StudentAsk): string;
+export function askVideoScene(ask: StudentAsk): Promise<VideoScene>;
 export function askStudent(ask: StudentAsk): Promise<string>;
 export function askHint(line: string, photo?: string): Promise<string>;
 export function recognize(image: unknown, spec: Spec): Promise<Recognized>;

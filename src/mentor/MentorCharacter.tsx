@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useMotion } from '../motion';
+import { ExplainVideo } from '../mentor-video/ExplainVideo';
 import {
   IDLE_MS,
   IDLE_SPEECH,
@@ -180,6 +181,8 @@ export function MentorCharacter({
     }
   }
 
+  const lastQuestion = [...lines].reverse().find((l) => l.role === 'you')?.text ?? '';
+
   return (
     <div
       className={`mentor-corner${collapsed ? ' is-collapsed' : ''}${reduced ? ' is-reduced' : ''}`}
@@ -209,6 +212,7 @@ export function MentorCharacter({
           ) : (
             <p className="ask-off">{OFF}</p>
           )}
+          <ExplainVideo place="bench" title={title} step={step} readings={readings} question={lastQuestion} />
           {available && error && error !== OFF && <p className="ask-error">{error}</p>}
           {available && (
             <div className="ask-row">

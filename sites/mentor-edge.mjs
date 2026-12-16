@@ -14,6 +14,7 @@ const KEY = /^[A-Za-z0-9_]{1,16}$/;
 const IMAGE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 export const MAX_IMAGE = 3_500_000;
 export const GEMINI = { base: 'https://api.pirouter.ai/v1', model: 'openai/gpt-6.3-astra-free' };
+export const ASTRA = { base: 'https://api.pirouter.ai/v1', model: 'openai/gpt-6.3-astra-free' };
 
 function envOf(name) {
   const fromProcess = typeof process !== 'undefined' ? process.env?.[name] : undefined;
@@ -25,12 +26,16 @@ function envOf(name) {
   return '';
 }
 
-export function config() {
-  const base = envOf('MENTOR_BASE_URL').trim() || GEMINI.base;
-  const model = envOf('MENTOR_MODEL').trim() || GEMINI.model;
+function configWith(fallback) {
+  const base = envOf('MENTOR_BASE_URL').trim() || fallback.base;
+  const model = envOf('MENTOR_MODEL').trim() || fallback.model;
   const key = envOf('MENTOR_API_KEY').trim();
   const wire = envOf('MENTOR_WIRE_API').trim().toLowerCase() === 'responses' ? 'responses' : 'chat';
   return base && model && key ? { base: base.replace(/\/+$/, ''), model, key, wire } : null;
+}
+
+export function config() {
+  return configWith(GEMINI);
 }
 
 function str(v, max, what) {
@@ -277,18 +282,28 @@ async function responsesText(cfg, content, ms, failMessage) {
   return readResponsesStream(res);
 }
 
-async function complete(content, ms) {
-  const cfg = config();
+async function complete(content, ms, fallback = GEMINI) {
+  const cfg = configWith(fallback);
   if (!cfg) throw new MentorError(503, 'not_configured');
   if (cfg.wire === 'responses') return responsesText(cfg, content, ms, 'модель ответила');
-  const res = await fetch(`${cfg.base}/chat/completions`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', authorization: `Bearer ${cfg.key}` },
-    body: JSON.stringify({ model: cfg.model, temperature: 0, messages: [{ role: 'user', content }] }),
-    signal: AbortSignal.timeout(ms),
-  });
+  let res;
+  try {
+    res = await fetch(`${cfg.base}/chat/completions`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${cfg.key}` },
+      body: JSON.stringify({ model: cfg.model, temperature: 0, messages: [{ role: 'user', content }] }),
+      signal: AbortSignal.timeout(ms),
+    });
+  } catch {
+    throw new MentorError(502, 'модель не ответила');
+  }
   if (!res.ok) throw new MentorError(502, `модель ответила ${res.status}`);
-  const data = await res.json();
+  let data;
+  try {
+    data = await res.json();
+  } catch {
+    throw new MentorError(502, 'модель ответила не JSON');
+  }
   const out = data.choices?.[0]?.message?.content;
   return typeof out === 'string' ? out : '';
 }
@@ -370,6 +385,118 @@ export async function askHint(line, photo) {
   const text = clip(await complete(messageContent(hint, photos), photo ? 45_000 : 20_000), 280);
   if (!text) throw new MentorError(502, 'модель не написала подсказку');
   return text;
+}
+
+const VIDEO_BAD = 'модель написала неверное видео';
+const VIDEO_KEYS = {
+  scene: ['title', 'duration', 'steps'],
+  step: ['text', 'formula', 'numbers', 'vectors', 'duration'],
+  number: ['label', 'value', 'unit'],
+  vector: ['label', 'x', 'y'],
+};
+const UNSAFE_VIDEO_TEXT = /[<>`]|=>|\$\{|\b(?:script|javascript|canvas|getcontext|eval|alert|fetch|document|window|function|require|import|process|constructor|onerror|onload)\b/i;
+
+function onlyKeys(obj, allowed, what) {
+  for (const key of Object.keys(obj)) {
+    if (!allowed.includes(key)) throw new MentorError(502, `${VIDEO_BAD}: лишнее поле ${key} в ${what}`);
+  }
+}
+
+function videoText(v, max, what) {
+  if (typeof v !== 'string') throw new MentorError(502, `${VIDEO_BAD}: нет ${what}`);
+  const s = v.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!s) throw new MentorError(502, `${VIDEO_BAD}: пустое ${what}`);
+  if (s.length > max) throw new MentorError(502, `${VIDEO_BAD}: ${what} длиннее ${max} символов`);
+  if (UNSAFE_VIDEO_TEXT.test(s)) throw new MentorError(502, `${VIDEO_BAD}: недопустимый текст в ${what}`);
+  return s;
+}
+
+const finiteNumber = (v, max = 1e9) => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= max;
+
+/** Строгая проверка описания анимации: 2–4 шага, в каждом фраза или формула, числа или векторы, длительность. */
+export function parseVideoScene(text) {
+  const bad = (why) => {
+    throw new MentorError(502, `${VIDEO_BAD}: ${why}`);
+  };
+  const m = typeof text === 'string' ? text.match(/\{[\s\S]*\}/) : null;
+  if (!m) throw new MentorError(502, 'модель не собрала видео');
+  let raw;
+  try {
+    raw = JSON.parse(m[0]);
+  } catch {
+    throw new MentorError(502, 'модель не собрала видео');
+  }
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) bad('нужен объект');
+  onlyKeys(raw, VIDEO_KEYS.scene, 'сцене');
+  const title = videoText(raw.title, 120, 'заголовок');
+  if (!Array.isArray(raw.steps) || raw.steps.length < 2 || raw.steps.length > 4) bad('нужно от 2 до 4 шагов');
+  const steps = raw.steps.map((s, i) => {
+    if (!s || typeof s !== 'object' || Array.isArray(s)) bad(`шаг ${i + 1} не объект`);
+    onlyKeys(s, VIDEO_KEYS.step, `шаге ${i + 1}`);
+    if (s.text !== undefined && typeof s.text !== 'string') bad(`шаг ${i + 1}: text не строка`);
+    if (s.formula !== undefined && typeof s.formula !== 'string') bad(`шаг ${i + 1}: formula не строка`);
+    const hasText = typeof s.text === 'string' && s.text.trim();
+    const hasFormula = typeof s.formula === 'string' && s.formula.trim();
+    if (!hasText && !hasFormula) bad(`шаг ${i + 1}: нужна фраза или формула`);
+    const numbersRaw = s.numbers === undefined ? [] : s.numbers;
+    const vectorsRaw = s.vectors === undefined ? [] : s.vectors;
+    if (!Array.isArray(numbersRaw) || numbersRaw.length > 4) bad(`шаг ${i + 1}: неверные числа`);
+    if (!Array.isArray(vectorsRaw) || vectorsRaw.length > 4) bad(`шаг ${i + 1}: неверные векторы`);
+    if (numbersRaw.length === 0 && vectorsRaw.length === 0) bad(`шаг ${i + 1}: нужны числа или векторы`);
+    const numbers = numbersRaw.map((n) => {
+      if (!n || typeof n !== 'object' || Array.isArray(n)) bad(`шаг ${i + 1}: число не объект`);
+      onlyKeys(n, VIDEO_KEYS.number, `числе шага ${i + 1}`);
+      const label = videoText(n.label, 16, `подпись числа в шаге ${i + 1}`);
+      if (!finiteNumber(n.value)) bad(`шаг ${i + 1}: неверное значение ${label}`);
+      if (n.unit !== undefined && typeof n.unit !== 'string') bad(`шаг ${i + 1}: единица ${label} не строка`);
+      const unit = typeof n.unit === 'string' ? n.unit.replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim() : '';
+      if (unit.length > 12) bad(`шаг ${i + 1}: единица ${label} длиннее 12 символов`);
+      if (UNSAFE_VIDEO_TEXT.test(unit)) bad(`шаг ${i + 1}: недопустимый текст в единице ${label}`);
+      return { label, value: Math.round(n.value * 1e6) / 1e6, unit };
+    });
+    const vectors = vectorsRaw.map((v) => {
+      if (!v || typeof v !== 'object' || Array.isArray(v)) bad(`шаг ${i + 1}: вектор не объект`);
+      onlyKeys(v, VIDEO_KEYS.vector, `векторе шага ${i + 1}`);
+      const label = videoText(v.label, 16, `подпись вектора в шаге ${i + 1}`);
+      if (!finiteNumber(v.x) || !finiteNumber(v.y)) bad(`шаг ${i + 1}: неверный вектор ${label}`);
+      return { label, x: Math.round(v.x * 1e6) / 1e6, y: Math.round(v.y * 1e6) / 1e6 };
+    });
+    if (!finiteNumber(s.duration, 30) || s.duration < 1) bad(`шаг ${i + 1}: длительность от 1 до 30 секунд`);
+    return {
+      text: hasText ? videoText(s.text, 240, `текст шага ${i + 1}`) : '',
+      ...(hasFormula ? { formula: videoText(s.formula, 120, `формула шага ${i + 1}`) } : {}),
+      numbers,
+      vectors,
+      duration: Math.round(s.duration * 10) / 10,
+    };
+  });
+  const total = Math.round(steps.reduce((sum, s) => sum + s.duration, 0) * 10) / 10;
+  if (!finiteNumber(raw.duration, 120) || Math.abs(raw.duration - total) > 0.2) bad('общая длительность не равна сумме шагов');
+  return { title, duration: total, steps };
+}
+
+export function videoPrompt(ask) {
+  return [
+    'Ты наставник «Лаборант» на школьном уроке физики. Собери короткое объяснение-анимацию по вопросу ученика.',
+    'Ответь только по-русски и одним JSON без пояснений и без markdown. В тексте, формуле, подписях и единицах — только обычный текст: без HTML, скриптов, кода и лишних полей.',
+    'Схема строго такая: {"title":"...","duration":12,"steps":[{"text":"...","formula":"...","numbers":[{"label":"U","value":4.5,"unit":"В"},{"label":"R","value":10,"unit":"Ом"},{"label":"I","value":0.45,"unit":"А"}],"vectors":[{"label":"F","x":0,"y":1}],"duration":4}]}.',
+    'Правила: 2-4 шага; в каждом шаге есть text (одна фраза до 240 символов) или formula (до 120 символов); в каждом шаге есть numbers (1-4 числа) или vectors (1-4 вектора); duration каждого шага от 1 до 30 секунд; общая duration равна сумме duration шагов; заголовок до 120 символов.',
+    'Для электрической цепи укажи числа U в вольтах (В), R в омах (Ом) и I в амперах (А) и покажи, как меняется ток при изменении сопротивления. Формула: I = U / R.',
+    'Не выдумывай измерения, которых нет в показаниях. Объясняй закон или идею, а не только готовый ответ.',
+    `Место: ${ask.place === 'lesson' ? 'урок' : 'лабораторный стол'}.`,
+    `Тема: ${ask.title}.`,
+    ask.step ? `Сейчас на экране: ${ask.step}` : '',
+    ask.readings ? `Показания приборов: ${ask.readings}` : '',
+    `Вопрос ученика: ${ask.question}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+export async function askVideoScene(ask) {
+  const text = await complete(videoPrompt(ask), 30_000, ASTRA);
+  if (!text.trim()) throw new MentorError(502, 'модель не ответила');
+  return parseVideoScene(text);
 }
 
 export async function recognize(image, spec) {
