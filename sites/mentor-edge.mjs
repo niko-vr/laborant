@@ -255,12 +255,26 @@ export async function askHint(line, photo) {
 }
 
 const VIDEO_BAD = 'модель написала неверное видео';
+const VIDEO_KEYS = {
+  scene: ['title', 'duration', 'steps'],
+  step: ['text', 'formula', 'numbers', 'vectors', 'duration'],
+  number: ['label', 'value', 'unit'],
+  vector: ['label', 'x', 'y'],
+};
+const UNSAFE_VIDEO_TEXT = /[<>`]|=>|\$\{|\b(?:script|javascript|canvas|getcontext|eval|alert|fetch|document|window|function|require|import|process|constructor|onerror|onload)\b/i;
+
+function onlyKeys(obj, allowed, what) {
+  for (const key of Object.keys(obj)) {
+    if (!allowed.includes(key)) throw new MentorError(502, `${VIDEO_BAD}: лишнее поле ${key} в ${what}`);
+  }
+}
 
 function videoText(v, max, what) {
   if (typeof v !== 'string') throw new MentorError(502, `${VIDEO_BAD}: нет ${what}`);
   const s = v.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
   if (!s) throw new MentorError(502, `${VIDEO_BAD}: пустое ${what}`);
   if (s.length > max) throw new MentorError(502, `${VIDEO_BAD}: ${what} длиннее ${max} символов`);
+  if (UNSAFE_VIDEO_TEXT.test(s)) throw new MentorError(502, `${VIDEO_BAD}: недопустимый текст в ${what}`);
   return s;
 }
 
@@ -280,10 +294,14 @@ export function parseVideoScene(text) {
     throw new MentorError(502, 'модель не собрала видео');
   }
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) bad('нужен объект');
+  onlyKeys(raw, VIDEO_KEYS.scene, 'сцене');
   const title = videoText(raw.title, 120, 'заголовок');
   if (!Array.isArray(raw.steps) || raw.steps.length < 2 || raw.steps.length > 4) bad('нужно от 2 до 4 шагов');
   const steps = raw.steps.map((s, i) => {
     if (!s || typeof s !== 'object' || Array.isArray(s)) bad(`шаг ${i + 1} не объект`);
+    onlyKeys(s, VIDEO_KEYS.step, `шаге ${i + 1}`);
+    if (s.text !== undefined && typeof s.text !== 'string') bad(`шаг ${i + 1}: text не строка`);
+    if (s.formula !== undefined && typeof s.formula !== 'string') bad(`шаг ${i + 1}: formula не строка`);
     const hasText = typeof s.text === 'string' && s.text.trim();
     const hasFormula = typeof s.formula === 'string' && s.formula.trim();
     if (!hasText && !hasFormula) bad(`шаг ${i + 1}: нужна фраза или формула`);
@@ -294,13 +312,18 @@ export function parseVideoScene(text) {
     if (numbersRaw.length === 0 && vectorsRaw.length === 0) bad(`шаг ${i + 1}: нужны числа или векторы`);
     const numbers = numbersRaw.map((n) => {
       if (!n || typeof n !== 'object' || Array.isArray(n)) bad(`шаг ${i + 1}: число не объект`);
+      onlyKeys(n, VIDEO_KEYS.number, `числе шага ${i + 1}`);
       const label = videoText(n.label, 16, `подпись числа в шаге ${i + 1}`);
       if (!finiteNumber(n.value)) bad(`шаг ${i + 1}: неверное значение ${label}`);
-      const unit = typeof n.unit === 'string' ? n.unit.replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12) : '';
+      if (n.unit !== undefined && typeof n.unit !== 'string') bad(`шаг ${i + 1}: единица ${label} не строка`);
+      const unit = typeof n.unit === 'string' ? n.unit.replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim() : '';
+      if (unit.length > 12) bad(`шаг ${i + 1}: единица ${label} длиннее 12 символов`);
+      if (UNSAFE_VIDEO_TEXT.test(unit)) bad(`шаг ${i + 1}: недопустимый текст в единице ${label}`);
       return { label, value: Math.round(n.value * 1e6) / 1e6, unit };
     });
     const vectors = vectorsRaw.map((v) => {
       if (!v || typeof v !== 'object' || Array.isArray(v)) bad(`шаг ${i + 1}: вектор не объект`);
+      onlyKeys(v, VIDEO_KEYS.vector, `векторе шага ${i + 1}`);
       const label = videoText(v.label, 16, `подпись вектора в шаге ${i + 1}`);
       if (!finiteNumber(v.x) || !finiteNumber(v.y)) bad(`шаг ${i + 1}: неверный вектор ${label}`);
       return { label, x: Math.round(v.x * 1e6) / 1e6, y: Math.round(v.y * 1e6) / 1e6 };
@@ -322,11 +345,11 @@ export function parseVideoScene(text) {
 export function videoPrompt(ask) {
   return [
     'Ты наставник «Лаборант» на школьном уроке физики. Собери короткое объяснение-анимацию по вопросу ученика.',
-    'Ответь только по-русски и одним JSON без пояснений и без markdown.',
+    'Ответь только по-русски и одним JSON без пояснений и без markdown. В тексте, формуле, подписях и единицах — только обычный текст: без HTML, скриптов, кода и лишних полей.',
     'Схема строго такая: {"title":"...","duration":12,"steps":[{"text":"...","formula":"...","numbers":[{"label":"U","value":4.5,"unit":"В"},{"label":"R","value":10,"unit":"Ом"},{"label":"I","value":0.45,"unit":"А"}],"vectors":[{"label":"F","x":0,"y":1}],"duration":4}]}.',
     'Правила: 2-4 шага; в каждом шаге есть text (одна фраза до 240 символов) или formula (до 120 символов); в каждом шаге есть numbers (1-4 числа) или vectors (1-4 вектора); duration каждого шага от 1 до 30 секунд; общая duration равна сумме duration шагов; заголовок до 120 символов.',
     'Для электрической цепи укажи числа U в вольтах (В), R в омах (Ом) и I в амперах (А) и покажи, как меняется ток при изменении сопротивления. Формула: I = U / R.',
-    'Не выдумывай измерения, которых нет в показаниях. Объясняй закон или идею, а не только готовый ответ.',
+    'Не выдумывай измерений, которых нет в показаниях. Объясняй закон или идею, а не только готовый ответ.',
     `Место: ${ask.place === 'lesson' ? 'урок' : 'лабораторный стол'}.`,
     `Тема: ${ask.title}.`,
     ask.step ? `Сейчас на экране: ${ask.step}` : '',
