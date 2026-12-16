@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AI_LIMITS, askBrief, askHint, askStudent, cleanAsk, cleanSpec, cleanVerdict, explainPrompt, parseAnswer, parseBrief, rateLimit, recognize, studentPrompt } from './mentor.js';
+import { AI_LIMITS, askBrief, askHint, askStudent, cleanAsk, cleanSpec, cleanVerdict, config, explainPrompt, parseAnswer, parseBrief, rateLimit, recognize, studentPrompt } from './mentor.js';
 
 const SPEC = cleanSpec({
   title: 'Проверка закона Гука',
@@ -11,6 +11,8 @@ const SPEC = cleanSpec({
   result: { key: 'kmean', label: 'k ср', unit: 'Н/м' },
 });
 const IMG = 'data:image/jpeg;base64,/9j/4AAQSkZJRg==';
+const stream = (...events: { type: string; [key: string]: unknown }[]) =>
+  events.map((event) => `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`).join('');
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -150,5 +152,115 @@ describe('mentor', () => {
     expect(burst.filter((r) => r.status === 'fulfilled').length).toBe(AI_LIMITS.perMinute);
     expect(burst.find((r) => r.status === 'rejected')).toMatchObject({ reason: { status: 429 } });
     await expect(rateLimit('other-user')).resolves.toBeUndefined();
+  });
+
+  it('defaults MENTOR_WIRE_API to chat and accepts responses', () => {
+    vi.stubEnv('MENTOR_BASE_URL', 'https://llm.example/v1');
+    vi.stubEnv('MENTOR_MODEL', 'm');
+    vi.stubEnv('MENTOR_API_KEY', 'k');
+    vi.stubEnv('MENTOR_WIRE_API', '');
+    expect(config()?.wire).toBe('chat');
+    vi.stubEnv('MENTOR_WIRE_API', 'responses');
+    expect(config()?.wire).toBe('responses');
+  });
+
+  it('reports missing config in chat mode', async () => {
+    vi.stubEnv('MENTOR_WIRE_API', 'chat');
+    vi.stubEnv('MENTOR_API_KEY', '');
+    await expect(recognize(IMG, SPEC)).rejects.toMatchObject({ status: 503, message: 'not_configured' });
+  });
+
+  it('reports missing config in responses mode', async () => {
+    vi.stubEnv('MENTOR_WIRE_API', 'responses');
+    vi.stubEnv('MENTOR_API_KEY', '');
+    await expect(recognize(IMG, SPEC)).rejects.toMatchObject({ status: 503, message: 'not_configured' });
+  });
+
+  it('chat mode failure returns 502', async () => {
+    vi.stubEnv('MENTOR_WIRE_API', 'chat');
+    vi.stubEnv('MENTOR_BASE_URL', 'https://llm.example/v1');
+    vi.stubEnv('MENTOR_MODEL', 'vision-model');
+    vi.stubEnv('MENTOR_API_KEY', 'k');
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('busy', { status: 503 })));
+    await expect(recognize(IMG, SPEC)).rejects.toMatchObject({ status: 502, message: 'сервис распознавания ответил 503' });
+  });
+
+  it('responses mode streams SSE deltas and parses the final JSON', async () => {
+    vi.stubEnv('MENTOR_WIRE_API', 'responses');
+    vi.stubEnv('MENTOR_BASE_URL', 'https://relay.example/v1/');
+    vi.stubEnv('MENTOR_MODEL', 'relay-model');
+    vi.stubEnv('MENTOR_API_KEY', 'k');
+    const body = stream(
+      { type: 'response.created' },
+      { type: 'response.output_text.delta', delta: '{"readable":true,' },
+      { type: 'response.output_text.delta', delta: '"rows":[{"values":{"F":0.98,"x":2.4}}],' },
+      { type: 'response.output_text.delta', delta: '"result":41}' },
+      { type: 'response.completed', response: {} },
+    );
+    const fetchMock = vi.fn(
+      async () => new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream' } }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const r = await recognize(IMG, SPEC);
+    expect(r).toEqual({ readable: true, rows: [{ trial: undefined, values: { F: 0.98, x: 2.4 } }], result: 41 });
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('https://relay.example/v1/responses');
+    expect((init.headers as Record<string, string>).authorization).toBe('Bearer k');
+    const sent = JSON.parse(String(init.body));
+    expect(sent.model).toBe('relay-model');
+    expect(sent.stream).toBe(true);
+    expect(String(init.body)).toContain('"type":"input_image"');
+    expect(String(init.body)).toContain(IMG);
+  });
+
+  it('responses mode returns text from several deltas', async () => {
+    vi.stubEnv('MENTOR_WIRE_API', 'responses');
+    vi.stubEnv('MENTOR_BASE_URL', 'https://relay.example/v1');
+    vi.stubEnv('MENTOR_MODEL', 'relay-model');
+    vi.stubEnv('MENTOR_API_KEY', 'k');
+    const body = stream(
+      { type: 'response.output_text.delta', delta: 'Сравни ' },
+      { type: 'response.output_text.delta', delta: 'частоту ' },
+      { type: 'response.output_text.delta', delta: 'света.' },
+      { type: 'response.completed', response: {} },
+    );
+    const fetchMock = vi.fn(
+      async () => new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream' } }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const text = await askStudent(cleanAsk({ place: 'lesson', title: 'Фотоэффект', step: 'Красная граница', readings: 'ν=5', question: 'Вылетит?' }));
+    expect(text).toBe('Сравни частоту света.');
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('https://relay.example/v1/responses');
+    const sent = JSON.parse(String(init.body));
+    expect(sent.input[0].content[0]).toEqual({ type: 'input_text', text: expect.stringContaining('Красная граница') });
+  });
+
+  it('responses mode rejects an empty stream', async () => {
+    vi.stubEnv('MENTOR_WIRE_API', 'responses');
+    vi.stubEnv('MENTOR_BASE_URL', 'https://relay.example/v1');
+    vi.stubEnv('MENTOR_MODEL', 'relay-model');
+    vi.stubEnv('MENTOR_API_KEY', 'k');
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 200, headers: { 'content-type': 'text/event-stream' } })));
+    await expect(recognize(IMG, SPEC)).rejects.toMatchObject({ status: 502, message: 'модель не ответила' });
+  });
+
+  it('responses mode rejects a stream that stops before completion', async () => {
+    vi.stubEnv('MENTOR_WIRE_API', 'responses');
+    vi.stubEnv('MENTOR_BASE_URL', 'https://relay.example/v1');
+    vi.stubEnv('MENTOR_MODEL', 'relay-model');
+    vi.stubEnv('MENTOR_API_KEY', 'k');
+    const body = stream({ type: 'response.output_text.delta', delta: 'Сравни ' });
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream' } })));
+    await expect(recognize(IMG, SPEC)).rejects.toMatchObject({ status: 502, message: 'поток модели оборвался до конца ответа' });
+  });
+
+  it('responses mode failure returns 502', async () => {
+    vi.stubEnv('MENTOR_WIRE_API', 'responses');
+    vi.stubEnv('MENTOR_BASE_URL', 'https://relay.example/v1');
+    vi.stubEnv('MENTOR_MODEL', 'relay-model');
+    vi.stubEnv('MENTOR_API_KEY', 'k');
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('busy', { status: 503 })));
+    await expect(recognize(IMG, SPEC)).rejects.toMatchObject({ status: 502, message: 'сервис распознавания ответил 503' });
   });
 });

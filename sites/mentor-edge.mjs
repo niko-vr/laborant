@@ -21,6 +21,7 @@ function envOf(name) {
   if (name === 'MENTOR_API_KEY') return globalThis.__LABORANT_MENTOR_KEY ?? '';
   if (name === 'MENTOR_BASE_URL') return globalThis.__LABORANT_MENTOR_BASE ?? '';
   if (name === 'MENTOR_MODEL') return globalThis.__LABORANT_MENTOR_MODEL ?? '';
+  if (name === 'MENTOR_WIRE_API') return globalThis.__LABORANT_MENTOR_WIRE_API ?? '';
   return '';
 }
 
@@ -28,7 +29,8 @@ export function config() {
   const base = envOf('MENTOR_BASE_URL').trim() || GEMINI.base;
   const model = envOf('MENTOR_MODEL').trim() || GEMINI.model;
   const key = envOf('MENTOR_API_KEY').trim();
-  return base && model && key ? { base: base.replace(/\/+$/, ''), model, key } : null;
+  const wire = envOf('MENTOR_WIRE_API').trim().toLowerCase() === 'responses' ? 'responses' : 'chat';
+  return base && model && key ? { base: base.replace(/\/+$/, ''), model, key, wire } : null;
 }
 
 function str(v, max, what) {
@@ -145,9 +147,140 @@ function messageContent(text, photos) {
   ];
 }
 
+function responsesInput(content) {
+  if (typeof content === 'string') return [{ role: 'user', content: [{ type: 'input_text', text: content }] }];
+  const parts = Array.isArray(content)
+    ? content.map((part) => {
+        if (part?.type === 'text') return { type: 'input_text', text: part.text };
+        if (part?.type === 'image_url') return { type: 'input_image', image_url: part.image_url?.url };
+        return part;
+      })
+    : [{ type: 'input_text', text: String(content ?? '') }];
+  return [{ role: 'user', content: parts }];
+}
+
+async function readResponsesStream(res) {
+  const reader = res.body?.getReader();
+  if (!reader) throw new MentorError(502, 'модель не ответила');
+  const decoder = new TextDecoder();
+  let buffer = '';
+  let eventName = '';
+  let dataLines = [];
+  let text = '';
+  let terminal = false;
+
+  const dispatch = () => {
+    if (!dataLines.length) {
+      eventName = '';
+      return;
+    }
+    const raw = dataLines.join('\n');
+    dataLines = [];
+    const name = eventName;
+    eventName = '';
+    if (raw === '[DONE]') {
+      terminal = true;
+      return;
+    }
+    let data;
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      throw new MentorError(502, 'поток модели повреждён');
+    }
+    const type = typeof data?.type === 'string' ? data.type : name;
+    if (type === 'response.output_text.delta') {
+      if (typeof data?.delta === 'string') text += data.delta;
+    } else if (type === 'response.completed' || type === 'response.done') {
+      terminal = true;
+    } else if (
+      type === 'response.failed' ||
+      type === 'response.incomplete' ||
+      type === 'response.cancelled' ||
+      type === 'response.canceled' ||
+      type === 'error'
+    ) {
+      terminal = true;
+      throw new MentorError(502, 'модель не закончила ответ');
+    }
+  };
+
+  const processLine = (line) => {
+    if (line === '') {
+      dispatch();
+      return;
+    }
+    if (line.startsWith(':')) return;
+    const colon = line.indexOf(':');
+    const field = colon === -1 ? line : line.slice(0, colon);
+    let value = colon === -1 ? '' : line.slice(colon + 1);
+    if (value.startsWith(' ')) value = value.slice(1);
+    if (field === 'event') eventName = value.trim();
+    else if (field === 'data') dataLines.push(value);
+  };
+
+  try {
+    while (!terminal) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      let nl;
+      while (!terminal && (nl = buffer.indexOf('\n')) >= 0) {
+        let line = buffer.slice(0, nl);
+        buffer = buffer.slice(nl + 1);
+        if (line.endsWith('\r')) line = line.slice(0, -1);
+        processLine(line);
+      }
+    }
+    if (!terminal) {
+      buffer += decoder.decode();
+      if (buffer) processLine(buffer.endsWith('\r') ? buffer.slice(0, -1) : buffer);
+      dispatch();
+    }
+  } catch (error) {
+    if (error instanceof MentorError) throw error;
+    if (error?.name === 'TimeoutError' || error?.name === 'AbortError') {
+      throw new MentorError(502, 'модель не ответила вовремя');
+    }
+    throw new MentorError(502, 'поток модели оборвался до конца ответа');
+  } finally {
+    if (terminal) {
+      try {
+        await reader.cancel();
+      } catch {}
+    }
+  }
+  if (!terminal) {
+    if (text.trim()) throw new MentorError(502, 'поток модели оборвался до конца ответа');
+    throw new MentorError(502, 'модель не ответила');
+  }
+  if (!text.trim()) throw new MentorError(502, 'модель не ответила');
+  return text;
+}
+
+async function responsesText(cfg, content, ms, failMessage) {
+  let res;
+  try {
+    res = await fetch(`${cfg.base}/responses`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${cfg.key}` },
+      body: JSON.stringify({ model: cfg.model, temperature: 0, stream: true, input: responsesInput(content) }),
+      signal: AbortSignal.timeout(ms),
+    });
+  } catch (error) {
+    if (error?.name === 'TimeoutError' || error?.name === 'AbortError') {
+      throw new MentorError(502, 'модель не ответила вовремя');
+    }
+    throw error;
+  }
+  if (!res.ok) throw new MentorError(502, `${failMessage} ${res.status}`);
+  return readResponsesStream(res);
+}
+
 async function complete(content, ms) {
   const cfg = config();
   if (!cfg) throw new MentorError(503, 'not_configured');
+  if (cfg.wire === 'responses') return responsesText(cfg, content, ms, 'модель ответила');
   const res = await fetch(`${cfg.base}/chat/completions`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${cfg.key}` },
@@ -243,6 +376,18 @@ export async function recognize(image, spec) {
   const cfg = config();
   if (!cfg) throw new MentorError(503, 'not_configured');
   if (typeof image !== 'string' || image.length > MAX_IMAGE || !IMAGE.test(image)) throw new MentorError(400, 'нужна фотография JPEG, PNG или WebP до 2,5 МБ');
+  if (cfg.wire === 'responses') {
+    const text = await responsesText(
+      cfg,
+      [
+        { type: 'text', text: prompt(spec) },
+        { type: 'image_url', image_url: { url: image } },
+      ],
+      45_000,
+      'сервис распознавания ответил',
+    );
+    return parseAnswer(text, spec);
+  }
   const res = await fetch(`${cfg.base}/chat/completions`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${cfg.key}` },
