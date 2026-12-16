@@ -34,9 +34,26 @@ describe('правовые страницы', () => {
     expect(privacy).toContain('Удалить мои данные');
     expect(privacy).toContain('Скачать мои данные');
     expect(privacy).toContain('Удалить класс');
-    expect(privacy).toContain('generativelanguage.googleapis.com');
+    expect(privacy).toContain('https://jarvisai.to/v1');
     expect(privacy).toContain(JITSI_DOMAIN);
     expect(privacy).toContain('laborant_seat');
+  });
+
+  it('поставщик ИИ назван честно: посредник jarvisai.to в Китае, обучение и продажа данных', () => {
+    expect(privacy).not.toMatch(/Gemini|generativelanguage/);
+    expect(privacy).toContain('сервис-посредник jarvisai.to');
+    expect(privacy).toContain('Китае (КНР)');
+    expect(privacy).toContain('вышестоящим поставщикам моделей ИИ');
+    expect(privacy).toContain('для обучения моделей');
+    expect(privacy).toContain('продавать, лицензировать и сублицензировать');
+    expect(privacy).toContain('посредник может их сохранить');
+    expect(privacy).toContain('только с согласия субъекта данных');
+    expect(privacy).toContain('не отправляй фото с лицами и документами');
+    expect(privacy).toContain('без ключа ИИ-функции выключены и ничего не отправляется');
+    // STUN-серверы Google для запасного звонка — отдельная история, они остаются
+    expect(privacy).toContain('stun.l.google.com');
+    expect(terms).not.toMatch(/Gemini/);
+    expect(terms).toContain('jarvisai.to');
   });
 
   it('сводка вопросов для учителя названа с теми же числами, что в коде', () => {
