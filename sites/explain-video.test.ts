@@ -30,6 +30,11 @@ afterEach(() => {
   g.__LABORANT_MENTOR_MODEL = '';
   g.__LABORANT_MENTOR_WIRE_API = '';
   g.__LABORANT_MENTOR_REASONING_EFFORT = undefined;
+  g.__LABORANT_MENTOR_VISION_KEY = '';
+  g.__LABORANT_MENTOR_VISION_BASE = '';
+  g.__LABORANT_MENTOR_VISION_MODEL = '';
+  g.__LABORANT_MENTOR_VISION_WIRE_API = '';
+  g.__LABORANT_MENTOR_VISION_REASONING_EFFORT = undefined;
 });
 
 describe('маршрут /api/explain-video в воркере', () => {

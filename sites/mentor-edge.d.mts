@@ -24,6 +24,8 @@ export type VideoScene = { title: string; duration: number; steps: VideoStep[] }
 
 export function responsesOutputText(data: unknown): string;
 export function config(): { base: string; model: string; key: string; wire: 'chat' | 'responses'; effort: string } | null;
+/** Config for image requests: MENTOR_VISION_* with per-field fallback to MENTOR_*. */
+export function visionConfig(): { base: string; model: string; key: string; wire: 'chat' | 'responses'; effort: string } | null;
 export function cleanSpec(raw: unknown): Spec;
 export function prompt(spec: Spec): string;
 export function parseAnswer(text: string, spec: Spec): Recognized;
