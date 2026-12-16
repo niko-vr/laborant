@@ -104,7 +104,8 @@
 
 /* Progress is a reading, not a decoration: move the bar to its new value. */
 .teacher .progress span {
-  transition: width var(--class-slow) var(--class-ease-out);
+  transform-origin: left center;
+  transition: transform var(--class-slow) var(--class-ease-out);
 }
 
 /* The report arrives below the header. */

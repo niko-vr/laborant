@@ -3,6 +3,7 @@ import { THEMES } from '../data/themes';
 import { Ask } from '../mentor/Ask';
 import { Icon } from '../ui/Icon';
 import { F, flat, parseMath } from './math';
+import { fitFormulaSize } from './formulaFit';
 import { legend, symTex } from './symbols';
 import { type Beat, type Explainer, type Params } from './types';
 import { useVoice } from './voice';
@@ -280,11 +281,13 @@ function FittedFormula({ tex, hl }: { tex: string; hl?: string[] }) {
     const el = box.current;
     const math = el?.querySelector('.math') as HTMLElement | null;
     if (!el || !math) return;
-    const max = 30;
+    const max = el.clientWidth >= 520 ? 38 : 30;
     const min = 18;
-    let s = max;
+    math.style.fontSize = `${max}px`;
+    const natural = math.scrollWidth;
+    let s = fitFormulaSize(natural, el.clientWidth, max, min);
     math.style.fontSize = `${s}px`;
-    while (s > min && math.scrollWidth > el.clientWidth) {
+    if (s > min && math.scrollWidth > el.clientWidth) {
       s -= 1;
       math.style.fontSize = `${s}px`;
     }
