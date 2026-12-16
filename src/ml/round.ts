@@ -39,7 +39,11 @@ export function pageFromLoads(e: number | null, loads: { I: number; U: number }[
   return { e: ee, rows: [rows[0], rows[1]] };
 }
 
+/**
+ * Seven numbers in the order the net was trained on: the row with the larger current first.
+ * Students may write the two trials in either order; the order itself carries no diagnosis.
+ */
 export function features(p: NotebookPage): number[] {
-  const [a, b] = p.rows;
+  const [a, b] = p.rows[0].I >= p.rows[1].I ? p.rows : [p.rows[1], p.rows[0]];
   return [p.e, a.I, a.U, a.r, b.I, b.U, b.r];
 }

@@ -27,17 +27,17 @@ const r2 = (x: number) => Math.round(x * 100) / 100;
 const r1 = (x: number) => Math.round(x * 10) / 10;
 
 /**
- * Страница-пример из настоящих показаний ученика с двумя типичными ошибками:
- * если ЭДС не измеряли, записано напряжение под нагрузкой; во втором опыте r посчитано как U/I.
+ * Страница-пример из настоящих показаний ученика: так её написал бы ученик, сделавший всё верно.
+ * Если ЭДС не измеряли, в графу E попадает напряжение под нагрузкой — сверка это ловит.
  */
 export function samplePage(rd: EmfReadings): Page | null {
   const loads = rd.loads.slice(-2);
   if (!loads.length) return null;
   const e = r1(rd.e ?? loads[0].U);
-  const rows = loads.map((l, k) => {
+  const rows = loads.map((l) => {
     const I = r2(l.I);
     const U = r1(l.U);
-    return { I, U, r: k === 1 ? r1(U / I) : r2((e - U) / I) };
+    return { I, U, r: r2((e - U) / I) };
   });
   return { e, rows };
 }

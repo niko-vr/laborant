@@ -974,6 +974,74 @@ button {
   object-fit: cover;
 }
 
+/* Нарисованная страница тетради: целиком в экране, без прокрутки на десктопе. */
+.photo-wrap > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 62vh;
+}
+
+.photo-wrap.zoomable {
+  cursor: zoom-in;
+}
+
+.photo-wrap.zoomable:focus-visible {
+  outline: 3px solid var(--spark, #ff5a36);
+  outline-offset: 2px;
+}
+
+.zoom-hint {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: rgba(35, 33, 30, 0.72);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.page-zoom {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(15, 20, 35, 0.82);
+  cursor: zoom-out;
+}
+
+.page-zoom-sheet {
+  max-width: min(96vw, 900px);
+  max-height: calc(100vh - 80px);
+  overflow: auto;
+  border-radius: 14px;
+  background: #fffefa;
+}
+
+.page-zoom-sheet > svg {
+  display: block;
+  width: min(96vw, 900px);
+  height: auto;
+}
+
+.page-zoom-sheet > img {
+  display: block;
+  max-width: min(96vw, 900px);
+  max-height: calc(100vh - 80px);
+  object-fit: contain;
+}
+
+.page-zoom .btn.page-zoom-close {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+}
+
 .sample-label {
   display: inline-block;
   margin: 8px 10px;

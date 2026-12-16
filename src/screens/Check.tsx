@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { Report } from '../check/report';
 import { toEmf } from '../labs/circuits/x4';
 import { callText, decide } from '../ml/decide';
@@ -51,6 +51,32 @@ async function shrink(file: File): Promise<string> {
   return c.toDataURL('image/jpeg', 0.85);
 }
 
+/** Страница тетради в рамке: на экране не выше 62vh, по клику открывается крупно. */
+function PageFrame({ children, label, zoomed, onZoom }: { children: ReactNode; label?: string; zoomed: ReactNode; onZoom: (node: ReactNode) => void }) {
+  return (
+    <div
+      className="photo-wrap zoomable"
+      role="button"
+      tabIndex={0}
+      aria-label="Открыть страницу крупно"
+      data-testid="page-frame"
+      onClick={() => onZoom(zoomed)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onZoom(zoomed);
+        }
+      }}
+    >
+      {children}
+      {label && <span className="sample-label">{label}</span>}
+      <span className="zoom-hint" aria-hidden="true">
+        Нажми, чтобы увеличить
+      </span>
+    </div>
+  );
+}
+
 export function Check({ lab, report, readings, onResult, onBack, onFinish, onPage }: Props) {
   const [phase, setPhase] = useState<Phase>('start');
   const [photo, setPhoto] = useState<string | null>(null);
@@ -60,6 +86,7 @@ export function Check({ lab, report, readings, onResult, onBack, onFinish, onPag
   const [via, setVia] = useState<'local' | 'service' | null>(null);
   const [photoItems, setPhotoItems] = useState<Item[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
+  const [zoom, setZoom] = useState<ReactNode>(null);
 
   const items = source === 'photo' ? photoItems : report.items;
 
@@ -81,6 +108,15 @@ export function Check({ lab, report, readings, onResult, onBack, onFinish, onPag
     if (phase === 'result') onResult(items);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
+
+  useEffect(() => {
+    if (!zoom) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setZoom(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [zoom]);
 
   useEffect(() => {
     if (phase !== 'scan') return;
@@ -212,10 +248,10 @@ export function Check({ lab, report, readings, onResult, onBack, onFinish, onPag
 
         {(phase === 'photo' || phase === 'reading') && photo && (
           <>
-            <div className="photo-wrap">
+            <PageFrame zoomed={<img src={photo} alt="Твоя фотография страницы" />} onZoom={setZoom}>
               <img src={photo} alt="Твоя фотография страницы" />
               {phase === 'reading' && <div className="scan" />}
-            </div>
+            </PageFrame>
             {phase === 'reading' && (
               <div className="info">
                 {via === 'local'
@@ -264,22 +300,20 @@ export function Check({ lab, report, readings, onResult, onBack, onFinish, onPag
         )}
 
         {(phase === 'scan' || (phase === 'result' && source === 'sample')) && (
-          <div className="photo-wrap">
+          <PageFrame label="Пример страницы" zoomed={report.page} onZoom={setZoom}>
             {report.page}
-            <span className="sample-label">Пример страницы</span>
             {phase === 'scan' && <div className="scan" />}
-          </div>
+          </PageFrame>
         )}
         {phase === 'scan' && <div className="info">Сверяю…</div>}
 
         {phase === 'result' && source === 'photo' && photo && (
-          <div className="photo-wrap">
+          <PageFrame label="Твоя страница" zoomed={<img src={photo} alt="Твоя страница" />} onZoom={setZoom}>
             <img src={photo} alt="Твоя страница" />
-            <span className="sample-label">Твоя страница</span>
-          </div>
+          </PageFrame>
         )}
 
-        {phase === 'result' && lab.id === 'x-4' && (() => {
+        {phase === 'result' && lab.id === 'x-4' && items.some((i) => !i.ok) && (() => {
           const emf = toEmf(readings);
           const honest = pageFromLoads(emf.e, emf.loads);
           if (!honest) return null;
@@ -337,6 +371,14 @@ export function Check({ lab, report, readings, onResult, onBack, onFinish, onPag
           </>
         )}
       </div>
+      {zoom && (
+        <div className="page-zoom" role="dialog" aria-modal="true" aria-label="Страница тетради крупно" data-testid="page-zoom" onClick={() => setZoom(null)}>
+          <div className="page-zoom-sheet">{zoom}</div>
+          <button className="btn small page-zoom-close" onClick={() => setZoom(null)}>
+            Закрыть
+          </button>
+        </div>
+      )}
     </div>
   );
 }
