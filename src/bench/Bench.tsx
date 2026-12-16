@@ -4,8 +4,9 @@ import { RHEOSTAT_MIN_POS, solve, type End, type PartKind, type Placed, type Sol
 import type { LabConfig, Meter } from '../data/configs';
 import { reportLive } from '../class/live';
 import { Icon } from '../ui/Icon';
-import { Sheet } from '../ui/Sheet';
-import { Loupe } from './Loupe';
+import { useMotion } from '../motion';
+import { ReadoutPopover } from './ReadoutPopover';
+import { placeReadout, readoutSizes, scaleHeight, type Rect } from './readoutPlacement';
 import {
   KeyBody,
   JunctionBody,
@@ -64,6 +65,7 @@ export function Bench({ lab, parts, wires, setParts, setWires, onStable, readOnl
   const [note, setNote] = useState<Finding | null>(null);
   const [loupe, setLoupe] = useState<Meter | null>(null);
   const [looked, setLooked] = useState(false);
+  const { reduced } = useMotion();
   const [spark, setSpark] = useState<{ key: PartKind; n: number } | null>(null);
   const lastFinding = useRef<Finding | null>(null);
 
@@ -86,6 +88,30 @@ export function Bench({ lab, parts, wires, setParts, setWires, onStable, readOnl
     apply();
     return () => ro.disconnect();
   }, []);
+
+  // Окошко с показаниями закрывается по Esc и по касанию вне него (кроме самих приборов: их касание переключает окошко).
+  useEffect(() => {
+    if (!loupe) return;
+    const onDown = (ev: PointerEvent) => {
+      const t = ev.target as Element | null;
+      if (t?.closest?.('.readout-pop, [data-part="ammeter"], [data-part="voltmeter"]')) return;
+      setLoupe(null);
+    };
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') setLoupe(null);
+    };
+    window.addEventListener('pointerdown', onDown, true);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('pointerdown', onDown, true);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [loupe]);
+
+  // Прибор убрали со стола — окошко закрываем.
+  useEffect(() => {
+    if (loupe && !parts.some((p) => p.id === loupe)) setLoupe(null);
+  }, [loupe, parts]);
 
   const ammeterMax = lab.scales.ammeter?.max ?? 1;
   const voltmeterMax = lab.scales.voltmeter?.max ?? 1;
@@ -210,7 +236,10 @@ export function Bench({ lab, parts, wires, setParts, setWires, onStable, readOnl
         const t = toTable(ev.clientX, ev.clientY);
         const pos = clampPos(d.id, t.x - d.ox, t.y - d.oy);
         const tray = overTray(ev.clientY);
-        if (moved) setParts((ps) => ps.map((p) => (p.id === d.id ? { ...p, ...pos } : p)));
+        if (moved) {
+          setParts((ps) => ps.map((p) => (p.id === d.id ? { ...p, ...pos } : p)));
+          setLoupe(null);
+        }
         setDrag({ ...d, moved, overTray: tray && moved });
       } else if (d.kind === 'tray') {
         setDrag({ ...d, cx: ev.clientX, cy: ev.clientY, moved });
@@ -241,7 +270,8 @@ export function Bench({ lab, parts, wires, setParts, setWires, onStable, readOnl
             const calm = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             if (willClose && !calm) setSpark({ key: d.id, n: Date.now() });
           } else if (d.id === 'ammeter' || d.id === 'voltmeter') {
-            setLoupe(d.id);
+            const meter: Meter = d.id;
+            setLoupe((cur) => (cur === meter ? null : meter));
             setLooked(true);
           }
         }
@@ -319,6 +349,21 @@ export function Bench({ lab, parts, wires, setParts, setWires, onStable, readOnl
 
   const selected = wires.find((w) => w.id === selectedWire);
   const selectedMid = selected && terminalPoint(selected.a) && terminalPoint(selected.b) ? wirePath(terminalPoint(selected.a)!, terminalPoint(selected.b)!).mid : null;
+
+  // Окошко показаний: рядом с прибором, целиком на столе, не закрывает сам прибор.
+  const popover = (() => {
+    const anchorPart = loupe ? parts.find((p) => p.id === loupe) : undefined;
+    if (!loupe || !anchorPart || !measured) return null;
+    const rect = (p: Placed, pad = 0): Rect => ({ x: p.x - SIZE[p.id].w / 2 - pad, y: p.y - SIZE[p.id].h / 2 - pad, w: SIZE[p.id].w + 2 * pad, h: SIZE[p.id].h + 2 * pad });
+    const sizes = readoutSizes(size.w);
+    const placement = placeReadout(
+      rect(anchorPart, 4),
+      sizes,
+      size,
+      parts.filter((p) => p.id !== loupe).map((p) => rect(p)),
+    );
+    return { placement, scaleH: scaleHeight(placement.w) };
+  })();
 
   let coach: string | null = null;
   const missing = KIT.filter((id) => !parts.some((p) => p.id === id));
@@ -516,6 +561,17 @@ export function Bench({ lab, parts, wires, setParts, setWires, onStable, readOnl
           </div>
         )}
 
+        {popover && loupe && lab.scales[loupe] && (
+          <ReadoutPopover
+            title={loupe === 'voltmeter' ? 'Вольтметр' : 'Амперметр'}
+            placement={popover.placement}
+            scaleH={popover.scaleH}
+            angle={loupe === 'voltmeter' ? vAngle : angle}
+            scale={lab.scales[loupe]!}
+            onClose={() => setLoupe(null)}
+            reduced={reduced}
+          />
+        )}
       </div>
 
       <div className={`dock${readOnly ? ' read-only' : ''}${KIT.length === 5 ? ' five' : ''}`}>
@@ -568,14 +624,6 @@ export function Bench({ lab, parts, wires, setParts, setWires, onStable, readOnl
           <PartIcon kind={drag.id} scale={1} />
         </div>
       )}
-
-      <Sheet open={loupe !== null} onClose={() => setLoupe(null)}>
-        <h3>{loupe === 'voltmeter' ? 'Вольтметр' : 'Амперметр'}</h3>
-        {loupe && lab.scales[loupe] && <Loupe angle={loupe === 'voltmeter' ? vAngle : angle} scale={lab.scales[loupe]!} />}
-        <button className="btn block" onClick={() => setLoupe(null)}>
-          Записал
-        </button>
-      </Sheet>
 
       {keyPart && <span className="visually-hidden">{keyPart.closed ? 'Ключ замкнут' : 'Ключ разомкнут'}</span>}
     </>

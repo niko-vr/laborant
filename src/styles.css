@@ -593,6 +593,131 @@ button {
   z-index: 2;
 }
 
+/* Показания прибора: окошко рядом с прибором, со стрелкой на него */
+.readout-pop {
+  position: absolute;
+  z-index: 6;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: calc(100% - 16px);
+  overflow: visible;
+  border-style: solid;
+  border-color: var(--line-2);
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: 0 3px 0 var(--line-2), 0 14px 30px rgba(60, 40, 10, 0.16);
+  animation: readout-in var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  touch-action: manipulation;
+}
+
+.readout-pop[data-side='right'] {
+  transform-origin: left center;
+}
+.readout-pop[data-side='left'] {
+  transform-origin: right center;
+}
+.readout-pop[data-side='bottom'] {
+  transform-origin: center top;
+}
+.readout-pop[data-side='top'] {
+  transform-origin: center bottom;
+}
+
+@keyframes readout-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+.readout-arrow {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background: var(--card);
+  border: 2px solid var(--line-2);
+  transform: rotate(45deg);
+}
+.readout-pop[data-side='right'] .readout-arrow {
+  left: -8px;
+  border-top-color: transparent;
+  border-right-color: transparent;
+}
+.readout-pop[data-side='left'] .readout-arrow {
+  right: -8px;
+  border-bottom-color: transparent;
+  border-left-color: transparent;
+}
+.readout-pop[data-side='bottom'] .readout-arrow {
+  top: -8px;
+  border-bottom-color: transparent;
+  border-right-color: transparent;
+}
+.readout-pop[data-side='top'] .readout-arrow {
+  bottom: -8px;
+  border-top-color: transparent;
+  border-left-color: transparent;
+}
+
+.readout-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 32px;
+  flex: none;
+}
+
+.readout-head h3 {
+  margin: 0 0 0 4px;
+  font-size: 17px;
+  font-weight: 900;
+}
+
+.readout-close {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 99px;
+  background: var(--line);
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.readout-close:active {
+  background: var(--line-2);
+}
+
+.readout-scale {
+  flex: none;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #fffdf8;
+  border: 2px solid var(--line);
+  box-sizing: border-box;
+}
+
+/* .table-wrap svg (стол) делает любой svg абсолютным слоем: внутри окошка возвращаем обычный поток. */
+.table-wrap .readout-pop svg {
+  position: static;
+  inset: auto;
+  transform: none;
+  will-change: auto;
+}
+
+.readout-scale .loupe {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
 /* Сообщение лаборанта */
 .dock {
   position: relative;
