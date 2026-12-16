@@ -1,0 +1,237 @@
+/**
+ * Офлайн-оболочка «Лаборант».
+ *
+ * Стратегии:
+ * - API: сначала сеть. Успешный GET-JSON кладётся в запасной кэш; без сети
+ *   GET отдаётся из кэша, остальные запросы получают JSON 503.
+ * - Статика и оболочка: сначала кэш. Открытые экраны и их ленивые чанки
+ *   попадают в кэш при первой загрузке; повторно работают без сети.
+ * - Навигация: сначала кэш нужной страницы; в сети кэш тихо обновляется.
+ *   Если страница не сохранена, без сети показывается offline.html.
+ */
+const VERSION = 'v1';
+const SHELL_CACHE = `laborant-shell-${VERSION}`;
+const ASSET_CACHE = `laborant-assets-${VERSION}`;
+const API_CACHE = `laborant-api-${VERSION}`;
+
+const origin = self.location.origin;
+const abs = (path) => new URL(path, origin).href;
+const SHELL_KEY = abs('/index.html');
+const OFFLINE_KEY = abs('/offline.html');
+
+const FALLBACK_HTML = `<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Нет соединения — Лаборант</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#FBF7F0;color:#221F1A;font-family:system-ui,sans-serif;text-align:center}h1{font-size:28px;margin:0 0 12px}p{margin:0 0 8px;line-height:1.5}</style>
+</head><body><main><h1>Нет соединения</h1><p>Эта страница ещё не сохранена для работы без интернета.</p><p>Вернись на главный экран или подключись к сети и попробуй снова.</p></main></body></html>`;
+
+const HTML_ASSET_RE = /(?:src|href)=["']([^"']+)["']/g;
+const CSS_URL_RE = /url\((['"]?)([^'")]+)\1\)/g;
+
+function sameOrigin(raw, base) {
+  try {
+    const url = new URL(raw, base ?? origin);
+    return url.origin === origin ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function htmlAssets(html) {
+  const out = new Set();
+  for (const match of html.matchAll(HTML_ASSET_RE)) {
+    const url = sameOrigin(match[1]);
+    if (url && !url.startsWith('data:')) out.add(url);
+  }
+  return [...out];
+}
+
+function cssAssets(css, base) {
+  const out = new Set();
+  for (const match of css.matchAll(CSS_URL_RE)) {
+    const url = sameOrigin(match[2], base);
+    if (url && !url.startsWith('data:')) out.add(url);
+  }
+  return [...out];
+}
+
+async function cacheAsset(cache, url) {
+  const res = await fetch(new Request(url, { cache: 'reload' }));
+  if (!res.ok) return;
+  await cache.put(url, res.clone());
+  if (url.split('?')[0].endsWith('.css')) {
+    const css = await res.text();
+    await Promise.allSettled(cssAssets(css, url).map((asset) => cacheAsset(cache, asset)));
+  }
+}
+
+async function precacheShell() {
+  const shell = await caches.open(SHELL_CACHE);
+  const assets = await caches.open(ASSET_CACHE);
+
+  const htmlRes = await fetch(new Request(abs('/index.html'), { cache: 'reload' }));
+  if (!htmlRes.ok) throw new Error(`shell ${htmlRes.status}`);
+  const html = await htmlRes.clone().text();
+  await shell.put(SHELL_KEY, htmlRes.clone());
+
+  const offlineRes = await fetch(new Request(OFFLINE_KEY, { cache: 'reload' }));
+  if (offlineRes.ok) await shell.put(OFFLINE_KEY, offlineRes.clone());
+
+  await Promise.allSettled(
+    htmlAssets(html)
+      .filter((url) => url !== SHELL_KEY && url !== OFFLINE_KEY)
+      .map((url) => cacheAsset(assets, url)),
+  );
+}
+
+async function cacheUrls(urls) {
+  if (!Array.isArray(urls)) return;
+  const assets = await caches.open(ASSET_CACHE);
+  await Promise.allSettled(
+    urls.map(async (raw) => {
+      const url = sameOrigin(raw);
+      if (!url) return;
+      const parsed = new URL(url);
+      if (parsed.pathname.startsWith('/api/') || parsed.pathname === '/sw.js') return;
+      if (await assets.match(url)) return;
+      await cacheAsset(assets, url);
+    }),
+  );
+}
+
+async function offlineResponse() {
+  const shell = await caches.open(SHELL_CACHE);
+  const page = await shell.match(OFFLINE_KEY);
+  const html = page ? await page.text() : FALLBACK_HTML;
+  return new Response(html, {
+    status: 200,
+    headers: {
+      'content-type': 'text/html; charset=utf-8',
+      'cache-control': 'no-store',
+      'x-laborant-offline': '1',
+    },
+  });
+}
+
+async function navigationResponse(request, event) {
+  const url = new URL(request.url);
+  const key = url.pathname === '/' && url.search === '' ? SHELL_KEY : request.url;
+  const shell = await caches.open(SHELL_CACHE);
+  const cached = await shell.match(key);
+
+  if (cached) {
+    // Кэш отдаём сразу. Свежую страницу забираем в фоне, если сеть есть.
+    event.waitUntil(
+      fetch(request)
+        .then(async (res) => {
+          if (!res || !res.ok) return;
+          const type = res.headers.get('content-type') || '';
+          if (type.includes('text/html')) await shell.put(key, res.clone());
+        })
+        .catch(() => undefined),
+    );
+    return cached;
+  }
+
+  try {
+    const res = await fetch(request);
+    if (res && res.ok) {
+      const type = res.headers.get('content-type') || '';
+      if (type.includes('text/html')) await shell.put(key, res.clone());
+    }
+    return res;
+  } catch {
+    return offlineResponse();
+  }
+}
+
+async function apiResponse(request) {
+  const isGet = request.method === 'GET';
+  const cache = await caches.open(API_CACHE);
+  try {
+    const res = await fetch(request);
+    if (isGet && res && res.ok) {
+      const type = res.headers.get('content-type') || '';
+      if (type.includes('application/json')) await cache.put(request.url, res.clone());
+    }
+    return res;
+  } catch {
+    if (isGet) {
+      const cached = await cache.match(request.url);
+      if (cached) return cached;
+    }
+    return new Response(JSON.stringify({ error: 'нет сети' }), {
+      status: 503,
+      headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
+    });
+  }
+}
+
+async function assetResponse(request) {
+  const cache = await caches.open(ASSET_CACHE);
+  const cached = await cache.match(request.url);
+  if (cached) return cached;
+  try {
+    const res = await fetch(request);
+    if (request.method === 'GET' && res && res.ok) await cache.put(request.url, res.clone());
+    return res;
+  } catch {
+    // Чанк или файл не сохранён: страница покажет понятный офлайн-экран.
+    return new Response('нет сети', {
+      status: 504,
+      statusText: 'Offline',
+      headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' },
+    });
+  }
+}
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    (async () => {
+      await precacheShell();
+      await self.skipWaiting();
+    })(),
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    (async () => {
+      const keep = new Set([SHELL_CACHE, ASSET_CACHE, API_CACHE]);
+      for (const key of await caches.keys()) {
+        if (key.startsWith('laborant-') && !keep.has(key)) await caches.delete(key);
+      }
+      await self.clients.claim();
+    })(),
+  );
+});
+
+self.addEventListener('message', (event) => {
+  const data = event.data || {};
+  if (data.type === 'CACHE_URLS') event.waitUntil(cacheUrls(data.urls));
+  if (data.type === 'SKIP_WAITING') self.skipWaiting();
+});
+
+self.addEventListener('fetch', (event) => {
+  const request = event.request;
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    const url = new URL(request.url);
+    if (url.origin === origin && url.pathname.startsWith('/api/')) {
+      event.respondWith(apiResponse(request));
+    }
+    return;
+  }
+
+  const url = new URL(request.url);
+  if (url.origin !== origin) return;
+  if (url.pathname === '/sw.js') return;
+  if (url.pathname.startsWith('/api/')) {
+    event.respondWith(apiResponse(request));
+    return;
+  }
+  if (request.mode === 'navigate') {
+    event.respondWith(navigationResponse(request, event));
+    return;
+  }
+  event.respondWith(assetResponse(request));
+});
