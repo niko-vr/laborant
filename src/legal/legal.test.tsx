@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { JITSI_DOMAIN } from '../class/VideoCall';
 import { ASK_MAX, ASKS_KEPT } from '../mentor/asks';
 import { Legal } from './Legal';
+import { privateWordHashesIn } from './personal-word-hashes';
 
 const text = (kind: 'privacy' | 'terms') =>
   renderToStaticMarkup(<Legal kind={kind} />)
@@ -55,7 +56,8 @@ describe('правовые страницы', () => {
     for (const page of [privacy, terms]) {
       expect(page).toContain('Автор проекта «Лаборант»');
       expect(page).not.toContain('Каскад');
-      expect(page).not.toMatch(/Ступчик|Юлиан|Yulian|Stupchik|Дубн|Гродн|Мостов|школа имени|niko-vr/i);
+      expect(page).not.toMatch(/школа имени|niko-vr/i);
+      expect(privateWordHashesIn(page)).toEqual([]);
     }
   });
 

@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inflateRawSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
+import { privateWordHashesIn } from './personal-word-hashes';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const TREES = ['docs', 'check/l19/evidence'] as const;
@@ -11,24 +12,10 @@ const ZIPDOC = /\.(?:docx|pptx)$/i;
 
 const PERSONAL = new RegExp(
   [
-    'Ступчик',
-    'Юлиан',
-    'Yulian',
-    'Stupchik',
-    'Андрейчук',
-    'Ольга[ \\t]+Николаевна',
-    'Середа',
-    'Ирина[ \\t]+Александровна',
-    'Сицко',
-    'Владимир[ \\t]+Александрович',
     '[А-ЯЁ][а-яё]+[ \\t]+[А-ЯЁ][а-яё]+(?:вич|вна|чна|овна|евна|ична)\\b',
     'Национальный[ \\t]+детский[ \\t]+технопарк',
     'Технопарк',
     'технопарк',
-    'Минск',
-    'Гродн',
-    'Дубн',
-    'Мостов',
     'деревн[яи]',
     'агрогород',
     'школа[ \\t]+имени',
@@ -137,7 +124,10 @@ describe('публичные документы и доказательства'
   });
 
   it('в docs/ и check/l19/evidence/ нет ФИО, школы, класса, адреса, телефона и личной почты', () => {
-    for (const { path, text } of sources) expect(text, path).not.toMatch(PERSONAL);
+    for (const { path, text } of sources) {
+      expect(privateWordHashesIn(text), path).toEqual([]);
+      expect(text, path).not.toMatch(PERSONAL);
+    }
   });
 
   it('в docs/ и check/l19/evidence/ нет ключей и токенов', () => {
