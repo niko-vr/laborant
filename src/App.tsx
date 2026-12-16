@@ -16,6 +16,7 @@ import { labReport } from './labs/report';
 import type { Reading } from './labs/types';
 import { Home, type HomeTab } from './screens/Home';
 import { Side } from './ui/Side';
+import { OfflineBoundary, OfflineScreen } from './offline/OfflineScreen';
 
 const Player = lazy(() => import('./explain/Player').then((m) => ({ default: m.Player })));
 const Intro = lazy(() => import('./screens/Intro').then((m) => ({ default: m.Intro })));
@@ -33,11 +34,19 @@ const FLAGSHIP = 'x-4';
 
 export function App() {
   const legal = location.pathname === '/privacy' ? 'privacy' : location.pathname === '/terms' ? 'terms' : null;
-  if (legal) return <Suspense fallback={null}><Legal kind={legal} /></Suspense>;
+  if (legal)
+    return (
+      <OfflineBoundary resetKey={legal}>
+        <Suspense fallback={null}>
+          <Legal kind={legal} />
+        </Suspense>
+      </OfflineBoundary>
+    );
   const [screen, setScreen] = useState<Screen>(linkedId ? 'explain' : linkedLab ? 'work' : 'home');
   const [tab, setTab] = useState<HomeTab>(linkedId ? 'topics' : 'labs');
   const [explainId, setExplainId] = useState(linkedId);
   const [explainEntry, setExplainEntry] = useState<{ id: string; ex: Explainer } | null>(null);
+  const [explainFailed, setExplainFailed] = useState(false);
   const explain = explainEntry?.id === explainId ? explainEntry.ex : null;
   const linkedGrade = useRef(linkedId ? true : false);
   const [explainFrom, setExplainFrom] = useState<'home' | 'work'>('home');
@@ -46,6 +55,7 @@ export function App() {
   const [grade, setGrade] = useState<Grade>(linkedLab?.grade ?? labById(FLAGSHIP)!.grade);
 
   useEffect(() => {
+    setExplainFailed(false);
     if (!explainId) {
       setExplainEntry(null);
       return;
@@ -71,7 +81,9 @@ export function App() {
         }
       })
       .catch(() => {
-        if (alive) setExplainEntry(null);
+        if (!alive) return;
+        setExplainEntry(null);
+        setExplainFailed(true);
       });
     return () => {
       alive = false;
@@ -138,6 +150,15 @@ export function App() {
     <div className="shell">
       <Side current={screen === 'home' ? tab : screen === 'explain' ? 'topics' : 'labs'} grade={grade} setGrade={setGrade} onNav={nav} />
       <div className="app">
+        <OfflineBoundary
+          key={`${screen}-${labId}-${explainId}`}
+          resetKey={`${screen}-${labId}-${explainId}`}
+          onHome={() => {
+            setExplainId('');
+            setExplainEntry(null);
+            go('home');
+          }}
+        >
         <Suspense fallback={null}>
         {screen === 'home' && (
           <Home
@@ -171,6 +192,17 @@ export function App() {
               } else {
                 go('home');
               }
+            }}
+          />
+        )}
+        {screen === 'explain' && explainFailed && (
+          <OfflineScreen
+            onRetry={() => window.location.reload()}
+            onHome={() => {
+              setExplainId('');
+              setExplainEntry(null);
+              setExplainFailed(false);
+              go('home');
             }}
           />
         )}
@@ -216,6 +248,7 @@ export function App() {
           />
         )}
         </Suspense>
+        </OfflineBoundary>
         {incoming.length > 0 && (
           <div className="hint-toast" role="alert">
             <span className="note-badge">
