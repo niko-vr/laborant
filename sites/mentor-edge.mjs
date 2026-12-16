@@ -347,7 +347,7 @@ async function complete(content, ms, fallback = GEMINI) {
 }
 
 export async function askBrief(lines, names, photos = []) {
-  const text = await complete(messageContent(briefPrompt(lines, photos), photos), photos.length ? 60_000 : 30_000);
+  const text = await complete(messageContent(briefPrompt(lines, photos), photos), 60_000);
   return parseBrief(text, names);
 }
 
@@ -402,13 +402,13 @@ export function cleanVerdict(raw) {
 }
 
 export async function explainVerdict(fact) {
-  const text = clip(await complete(explainPrompt(fact), 20_000), 420);
+  const text = clip(await complete(explainPrompt(fact), 60_000), 420);
   if (!text) throw new MentorError(502, 'модель не ответила');
   return text;
 }
 
 export async function askStudent(ask) {
-  const text = clip(await complete(studentPrompt(ask), 25_000), 420);
+  const text = clip(await complete(studentPrompt(ask), 60_000), 420);
   if (!text) throw new MentorError(502, 'модель не ответила');
   return text;
 }
@@ -420,7 +420,7 @@ export async function askHint(line, photo) {
     line,
   ].join('\n');
   const photos = photo ? [{ name: 'ученик', image: photo }] : [];
-  const text = clip(await complete(messageContent(hint, photos), photo ? 45_000 : 20_000), 280);
+  const text = clip(await complete(messageContent(hint, photos), 60_000), 280);
   if (!text) throw new MentorError(502, 'модель не написала подсказку');
   return text;
 }
@@ -532,7 +532,7 @@ export function videoPrompt(ask) {
 }
 
 export async function askVideoScene(ask) {
-  const text = await complete(videoPrompt(ask), 30_000, ASTRA);
+  const text = await complete(videoPrompt(ask), 90_000, ASTRA);
   if (!text.trim()) throw new MentorError(502, 'модель не ответила');
   return parseVideoScene(text);
 }
