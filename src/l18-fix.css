@@ -3,3 +3,10 @@
   gap: 4px 12px;
   flex-wrap: wrap;
 }
+
+@media (max-width: 959px) {
+  /* На телефоне высота комплекта считается по содержимому: приборы и кнопки не уходят за экран. */
+  .dock.lab-dock:has(.tray-items.many) {
+    height: auto;
+  }
+}
