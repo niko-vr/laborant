@@ -1,8 +1,5 @@
 import react from '@vitejs/plugin-react';
 import type { IncomingMessage } from 'node:http';
-import { copyFileSync, mkdirSync } from 'node:fs';
-import { dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin, type ViteDevServer } from 'vite';
 
 const read = (req: IncomingMessage) =>
@@ -46,19 +43,6 @@ function localApi(): Plugin {
   };
 }
 
-/** Одностраничник к защите из defence/ попадает в статическую сборку. */
-function defenceOnePager(): Plugin {
-  return {
-    name: 'laborant-defence-onepager',
-    closeBundle() {
-      const from = fileURLToPath(new URL('./defence/one-pager.html', import.meta.url));
-      const to = fileURLToPath(new URL('./dist/docs/defence/one-pager.html', import.meta.url));
-      mkdirSync(dirname(to), { recursive: true });
-      copyFileSync(from, to);
-    },
-  };
-}
-
 /** Критичные шрифты первого экрана: начинают качаться сразу с HTML, а не после JS и CSS. */
 function preloadFirstScreenFonts(): Plugin {
   const fonts = [
@@ -90,7 +74,7 @@ function preloadFirstScreenFonts(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), localApi(), defenceOnePager(), preloadFirstScreenFonts()],
+  plugins: [react(), localApi(), preloadFirstScreenFonts()],
   build: { outDir: 'dist' },
   ssr: { external: ['pg', '@electric-sql/pglite'] },
 });
