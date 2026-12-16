@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import sampleRaw from './sample.json?raw';
-import { isVideoScene, type VideoScene } from './types';
-import { VideoPlayer } from './VideoPlayer';
+import { readVideoScene, type VideoScene } from '../explain/videoScene';
+import { VideoScenePlayer } from '../explain/VideoScenePlayer';
 
 function savedScene(): VideoScene | null {
   try {
-    const raw: unknown = JSON.parse(sampleRaw);
-    return isVideoScene(raw) ? raw : null;
+    return readVideoScene(JSON.parse(sampleRaw));
   } catch {
     return null;
   }
@@ -68,12 +67,13 @@ export function ExplainVideo({
         );
         return;
       }
-      if (!isVideoScene(data)) {
+      const validated = readVideoScene(data);
+      if (!validated) {
         setScene(null);
         setMessage('Наставник прислал непонятное видео. Можно посмотреть сохранённый пример.');
         return;
       }
-      setScene(data);
+      setScene(validated);
     } catch {
       setScene(null);
       setMessage('Нет связи с наставником. Можно посмотреть сохранённый пример.');
@@ -113,7 +113,7 @@ export function ExplainVideo({
           <button type="button" className="mv-close" onClick={() => setScene(null)} aria-label="Закрыть видео">
             ×
           </button>
-          <VideoPlayer scene={scene} key={scene.title} />
+          <VideoScenePlayer scene={scene} key={scene.title} />
         </div>
       )}
     </div>
