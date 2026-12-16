@@ -332,3 +332,128 @@ describe('mentor responses robustness (review fix)', () => {
     await expect(askStudent(cleanAsk(ASK))).rejects.toMatchObject({ status: 502, message: 'модель не ответила' });
   });
 });
+
+describe('mentor reasoning effort on the Responses API', () => {
+  const ASK = { place: 'lesson', title: 'Закон Ома', step: 'Меняем R', readings: 'U=4,5 В', question: 'Почему ток меньше?' };
+  const env = () => {
+    vi.stubEnv('MENTOR_WIRE_API', 'responses');
+    vi.stubEnv('MENTOR_BASE_URL', 'https://jarvis.example/v1');
+    vi.stubEnv('MENTOR_MODEL', 'relay-model');
+    vi.stubEnv('MENTOR_API_KEY', 'k');
+  };
+  const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
+  const ok = () => json({ status: 'completed', output_text: 'Ок.' });
+  const bodyOf = (fetchMock: ReturnType<typeof vi.fn>, i: number) => JSON.parse(String((fetchMock.mock.calls[i] as [string, RequestInit])[1].body));
+  const signalOf = (fetchMock: ReturnType<typeof vi.fn>, i: number) => (fetchMock.mock.calls[i] as [string, RequestInit])[1].signal;
+
+  it('sends reasoning.effort low by default next to model, temperature, stream and input', async () => {
+    env();
+    const fetchMock = vi.fn(async () => ok());
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(askStudent(cleanAsk(ASK))).resolves.toBe('Ок.');
+    const sent = bodyOf(fetchMock, 0);
+    expect(sent.reasoning).toEqual({ effort: 'low' });
+    expect(Object.keys(sent).sort()).toEqual(['input', 'model', 'reasoning', 'stream', 'temperature']);
+    expect(config()?.effort).toBe('low');
+  });
+
+  it('MENTOR_REASONING_EFFORT overrides the effort; an empty value sends no reasoning field', async () => {
+    env();
+    vi.stubEnv('MENTOR_REASONING_EFFORT', ' Medium ');
+    const fetchMock = vi.fn(async () => ok());
+    vi.stubGlobal('fetch', fetchMock);
+    await askStudent(cleanAsk(ASK));
+    expect(bodyOf(fetchMock, 0).reasoning).toEqual({ effort: 'medium' });
+    vi.stubEnv('MENTOR_REASONING_EFFORT', '');
+    await askStudent(cleanAsk(ASK));
+    expect('reasoning' in bodyOf(fetchMock, 1)).toBe(false);
+    vi.stubEnv('MENTOR_REASONING_EFFORT', 'low; drop table');
+    await askStudent(cleanAsk(ASK));
+    expect(bodyOf(fetchMock, 2).reasoning).toEqual({ effort: 'low' });
+  });
+
+  it('does not send reasoning on the chat completions wire', async () => {
+    env();
+    vi.stubEnv('MENTOR_WIRE_API', 'chat');
+    const fetchMock = vi.fn(async () => json({ choices: [{ message: { content: 'Ок.' } }] }));
+    vi.stubGlobal('fetch', fetchMock);
+    await askStudent(cleanAsk(ASK));
+    expect('reasoning' in bodyOf(fetchMock, 0)).toBe(false);
+  });
+
+  it('retries once without reasoning when the relay rejects it, keeping temperature', async () => {
+    env();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(json({ error: { message: "Unsupported parameter: 'reasoning.effort' is not supported with this model." } }, 400))
+      .mockResolvedValueOnce(ok());
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(askStudent(cleanAsk(ASK))).resolves.toBe('Ок.');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(bodyOf(fetchMock, 0).reasoning).toEqual({ effort: 'low' });
+    expect('reasoning' in bodyOf(fetchMock, 1)).toBe(false);
+    expect(bodyOf(fetchMock, 1).temperature).toBe(0);
+  });
+
+  it('temperature fallback keeps reasoning; both fallbacks chain and share one timeout signal', async () => {
+    env();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(json({ error: { message: "Unsupported parameter: 'temperature'." } }, 400))
+      .mockResolvedValueOnce(json({ error: { message: 'Invalid value for effort: low' } }, 400))
+      .mockResolvedValueOnce(ok());
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(askStudent(cleanAsk(ASK))).resolves.toBe('Ок.');
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(bodyOf(fetchMock, 0)).toMatchObject({ temperature: 0, reasoning: { effort: 'low' } });
+    expect('temperature' in bodyOf(fetchMock, 1)).toBe(false);
+    expect(bodyOf(fetchMock, 1).reasoning).toEqual({ effort: 'low' });
+    expect('temperature' in bodyOf(fetchMock, 2)).toBe(false);
+    expect('reasoning' in bodyOf(fetchMock, 2)).toBe(false);
+    expect(signalOf(fetchMock, 0)).toBeInstanceOf(AbortSignal);
+    expect(signalOf(fetchMock, 1)).toBe(signalOf(fetchMock, 0));
+    expect(signalOf(fetchMock, 2)).toBe(signalOf(fetchMock, 0));
+  });
+
+  it('reasoning first, then temperature also works', async () => {
+    env();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(json({ error: { message: 'reasoning is not supported' } }, 400))
+      .mockResolvedValueOnce(json({ error: { message: 'temperature is not supported' } }, 400))
+      .mockResolvedValueOnce(ok());
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(askStudent(cleanAsk(ASK))).resolves.toBe('Ок.');
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(Object.keys(bodyOf(fetchMock, 2)).sort()).toEqual(['input', 'model', 'stream']);
+  });
+
+  it('gives up after each field was dropped once and reports the 400', async () => {
+    env();
+    const fetchMock = vi.fn(async () => json({ error: { message: 'temperature and reasoning effort both bad' } }, 400));
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(askStudent(cleanAsk(ASK))).rejects.toMatchObject({ status: 502, message: 'модель ответила 400' });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not retry a reasoning 400 when reasoning is switched off', async () => {
+    env();
+    vi.stubEnv('MENTOR_REASONING_EFFORT', '');
+    const fetchMock = vi.fn(async () => json({ error: { message: 'reasoning summary unavailable' } }, 400));
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(askStudent(cleanAsk(ASK))).rejects.toMatchObject({ status: 502, message: 'модель ответила 400' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('a timeout during the retry is reported as a timeout', async () => {
+    env();
+    const timeout = Object.assign(new Error('timed out'), { name: 'TimeoutError' });
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(json({ error: { message: 'reasoning.effort unsupported' } }, 400))
+      .mockRejectedValueOnce(timeout);
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(askStudent(cleanAsk(ASK))).rejects.toMatchObject({ status: 502, message: 'модель не ответила вовремя' });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+});

@@ -21,6 +21,9 @@ function arm(env) {
   globalThis.__LABORANT_MENTOR_BASE = typeof env?.MENTOR_BASE_URL === 'string' ? env.MENTOR_BASE_URL.trim() : '';
   globalThis.__LABORANT_MENTOR_MODEL = typeof env?.MENTOR_MODEL === 'string' ? env.MENTOR_MODEL.trim() : '';
   globalThis.__LABORANT_MENTOR_WIRE_API = typeof env?.MENTOR_WIRE_API === 'string' ? env.MENTOR_WIRE_API.trim() : '';
+  // Unset stays undefined (the edge defaults to 'low'); an explicit empty string turns reasoning off.
+  globalThis.__LABORANT_MENTOR_REASONING_EFFORT =
+    typeof env?.MENTOR_REASONING_EFFORT === 'string' ? env.MENTOR_REASONING_EFFORT.trim() : undefined;
   return edge.config();
 }
 
