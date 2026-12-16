@@ -54,9 +54,12 @@ export default {
     const path = url.pathname;
     const mentor = arm(env);
 
-    if (path === '/api/check' || path === '/api/ask' || path === '/api/explain') {
+    if (path === '/api/check' || path === '/api/ask' || path === '/api/explain' || path === '/api/explain-video') {
       if (request.method === 'GET' || request.method === 'HEAD') return json({ available: mentor !== null });
       if (!mentor) return json({ error: 'not_configured' }, 503);
+      if (path === '/api/explain-video') {
+        return mentorCall(request, async (body) => edge.askVideoScene(edge.cleanAsk(body)));
+      }
       if (path === '/api/explain') {
         return mentorCall(request, async (body) => ({ text: await edge.explainVerdict(edge.cleanVerdict(body)) }));
       }
