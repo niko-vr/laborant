@@ -43,16 +43,16 @@ describe('mentor', () => {
     expect(String(init.body)).toContain('image_url');
   });
 
-  it('with only the key it uses Gemini through its OpenAI-compatible API', async () => {
+  it('with only the key it uses Astra through its OpenAI-compatible API', async () => {
     vi.stubEnv('MENTOR_BASE_URL', '');
     vi.stubEnv('MENTOR_MODEL', '');
-    vi.stubEnv('MENTOR_API_KEY', 'gemini-key');
+    vi.stubEnv('MENTOR_API_KEY', 'test-key');
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ choices: [{ message: { content: '{"readable":false,"rows":[]}' } }] })));
     vi.stubGlobal('fetch', fetchMock);
     await recognize(IMG, SPEC);
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions');
-    expect(JSON.parse(String(init.body)).model).toBe('gemini-flash-latest');
+    expect(url).toBe('https://api.pirouter.ai/v1/chat/completions');
+    expect(JSON.parse(String(init.body)).model).toBe('openai/gpt-6.3-astra-free');
   });
 
   it('refuses non-image payloads', async () => {

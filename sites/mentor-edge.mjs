@@ -1,5 +1,5 @@
 /**
- * Вызов Gemini без Postgres и без node:crypto.
+ * Вызов модели Astra без Postgres и без node:crypto.
  * Тексты промптов живут здесь: и Node-маршрут, и воркер Freebuff берут их отсюда.
  */
 
@@ -13,7 +13,7 @@ export class MentorError extends Error {
 const KEY = /^[A-Za-z0-9_]{1,16}$/;
 const IMAGE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 export const MAX_IMAGE = 3_500_000;
-export const GEMINI = { base: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-flash-latest' };
+export const GEMINI = { base: 'https://api.pirouter.ai/v1', model: 'openai/gpt-6.3-astra-free' };
 
 function envOf(name) {
   const fromProcess = typeof process !== 'undefined' ? process.env?.[name] : undefined;
