@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Лаборант — печатный комплект к защите 17.12.2026</title>
+<style>
+  @page { size: A4 portrait; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #fff; color: #000; }
+  body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 11pt;
+    line-height: 1.25;
+  }
+  .page {
+    width: 210mm;
+    height: 296.5mm;
+    padding: 14mm 15mm 14mm;
+    position: relative;
+    overflow: hidden;
+    page-break-after: always;
+    break-after: page;
+    background: #fff;
+    color: #000;
+    display: flex;
+    flex-direction: column;
+  }
+  .page:last-child { page-break-after: auto; break-after: auto; }
+  .page-footer {
+    margin-top: auto;
+    padding-top: 2mm;
+    border-top: 0.3mm solid #000;
+    display: flex;
+    justify-content: space-between;
+    gap: 4mm;
+    font-size: 11pt;
+    line-height: 1.1;
+  }
+  h1 { margin: 0 0 3mm; font-size: 20pt; line-height: 1.1; }
+  h2 { margin: 0 0 1.5mm; font-size: 13pt; line-height: 1.15; }
+  h3 { margin: 2mm 0 1mm; font-size: 11.5pt; line-height: 1.15; }
+  p { margin: 0 0 1.8mm; }
+  ul, ol { margin: 0 0 1.8mm; padding-left: 5.5mm; }
+  li { margin: 0 0 1.2mm; }
+  b { font-weight: 700; }
+  .card {
+    border: 0.3mm solid #000;
+    padding: 2.6mm 3mm;
+    margin: 0 0 2.4mm;
+    background: #fff;
+  }
+  .meta { font-size: 11pt; margin-bottom: 2.5mm; }
+  .lead { font-size: 11.5pt; margin-bottom: 2.5mm; }
+
+  /* Page 1 */
+  .title-page { justify-content: space-between; text-align: center; }
+  .title-top { margin-top: 4mm; }
+  .ministry { font-size: 11pt; letter-spacing: 0.02em; margin-bottom: 4mm; }
+  .school { font-size: 15pt; line-height: 1.25; margin-bottom: 4mm; }
+  .direction { font-size: 11pt; line-height: 1.3; }
+  .title-middle { margin: 8mm 0; }
+  .doc-kind { font-size: 12pt; margin-bottom: 5mm; }
+  .title-middle h1 { font-size: 30pt; line-height: 1.05; margin-bottom: 4mm; }
+  .title-middle .subtitle { display: block; font-size: 17pt; font-weight: 400; margin-top: 2mm; }
+  .defence-line { font-size: 13pt; margin-top: 6mm; }
+  .title-bottom { font-size: 11.5pt; line-height: 1.45; }
+  .title-bottom p { margin-bottom: 1.5mm; }
+  .city { margin-top: 5mm; font-size: 12pt; }
+
+  /* Page 2 */
+  .numbers { line-height: 1.15; }
+  .numbers h2 { margin-top: 2.2mm; }
+  .numbers .say { border-left: 0.8mm solid #000; padding-left: 2.5mm; margin-bottom: 1.5mm; }
+  .numbers .src { font-size: 11pt; }
+  .numbers .compact { margin-bottom: 1mm; }
+
+  /* Page 3 */
+  .op-header { border-bottom: 0.5mm solid #000; padding-bottom: 2.5mm; margin-bottom: 2.5mm; }
+  .op-header .eyebrow { font-size: 11pt; font-weight: 700; margin-bottom: 1mm; }
+  .op-header h1 { font-size: 21pt; margin-bottom: 1.5mm; }
+  .op-header h1 span { display: block; font-size: 13pt; font-weight: 400; margin-top: 1mm; }
+  .op-header .site { font-size: 11pt; font-weight: 700; margin: 1.5mm 0 0; }
+  .op-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2.4mm; }
+  .op-grid .card { margin-bottom: 2.4mm; }
+  .op-grid ul { margin-bottom: 0; }
+  .stats { margin: 1.5mm 0 0; font-size: 11.5pt; }
+  .flow { margin: 0; }
+  .op-table { width: 100%; border-collapse: collapse; margin: 0 0 2mm; font-size: 11pt; }
+  .op-table th, .op-table td { border: 0.3mm solid #000; padding: 1.4mm 2mm; vertical-align: top; text-align: left; }
+  .op-table th { font-weight: 700; }
+  .op-table td:first-child { width: 44%; }
+  .note { font-size: 11pt; margin: 0 0 1.5mm; }
+
+  /* Page 4 */
+  .scheme-item { display: grid; grid-template-columns: 8mm 1fr; gap: 2mm; border-top: 0.3mm solid #000; padding: 1.8mm 0; }
+  .scheme-item:first-child { border-top: 0; padding-top: 0; }
+  .scheme-item .num { font-size: 14pt; font-weight: 700; line-height: 1; }
+  .scheme-item h2 { margin: 0 0 0.8mm; font-size: 12pt; }
+  .scheme-item p { margin: 0; }
+  .limits { margin-top: 2mm; }
+
+  /* Page 5 */
+  .demo { line-height: 1.15; }
+  .steps { padding-left: 6mm; }
+  .steps li { margin-bottom: 1mm; }
+  .steps b { font-weight: 700; }
+
+  /* Page 6 */
+  .sources ol { padding-left: 6mm; }
+  .sources li { margin-bottom: 1.5mm; }
+  .sources .links { margin-top: 2.5mm; }
+  .sources .links p { margin-bottom: 1mm; }
+</style>
+</head>
+<body>
+
+<!-- PAGE 1: TITLE -->
+<section class="page title-page">
+  <div class="title-top">
+    <p class="ministry">Niko · проект «Лаборант»</p>
+  </div>
+
+  <div class="title-middle">
+    <p class="doc-kind">Печатный комплект к защите проекта</p>
+    <h1>«Лаборант»<span class="subtitle">школьная лаборатория физики в браузере</span></h1>
+    <p class="defence-line">Защита: 17 декабря 2026, 16:10</p>
+  </div>
+
+  <div class="title-bottom">
+    <p><b>Автор:</b> Niko</p>
+    <p class="city">Niko, 2026</p>
+  </div>
+
+  <footer class="page-footer">
+    <span>Лаборант · печатный комплект к защите · 17.12.2026</span>
+    <span>Страница 1 из 6</span>
+  </footer>
+</section>
+
+<!-- PAGE 2: NUMBERS -->
+<section class="page numbers">
+  <h1>Лаборант: цифры для защиты</h1>
+  <p class="meta">Сверка: 16.12.2026. Защита: 17.12.2026, 16:10.</p>
+
+  <h2>1. Решатель и тесты</h2>
+  <p class="say"><b>Вслух:</b> «Всего <b>1974 теста в 52 файлах</b>, все проходят. Решатель цепей <code>solve()</code> вызывается в <b>37 тестах</b>; <b>15</b> тестов сверяют его с эталонным расчётом на <b>5 схемах/задачах</b>. Допуски: <code>toBeCloseTo</code> от 0,5 до 0,0000005 по знакам после запятой, ЭДС ±0,0005 В, последовательно ±0,06 В, параллельно ±0,03 А».</p>
+  <p class="compact"><b>Прогон:</b> <code>cd laborant &amp;&amp; npx vitest run</code> на дереве <code>a01a24a</code> → <code>Test Files 52 passed (52)</code>, <code>Tests 1974 passed (1974)</code>, exit 0.</p>
+  <p class="compact"><b><code>solve()</code>:</b> 37 тестов в 3 файлах — <code>solver.test.ts</code> (8/8), <code>circuits.test.ts</code> (21/23), <code>emf.test.ts</code> (8/8). Сверка с эталоном — 15 тестов (13 ненулевых + 2 точных нуля); задачи X-4, VIII-4, VIII-5, VIII-6 и базовый 4-элементный контур = 5; X-4 проверяется в 3 состояниях: ключ разомкнут, 5 Ом, 10 Ом.</p>
+  <p class="compact"><b>Допуски:</b> <code>toBeCloseTo(v, n)</code> — |Δ| ≤ 0,5·10⁻ⁿ; ЭДС ±0,0005 В; последовательно ±0,06 В; параллельно ±0,03 А; ток ±0,00005…±0,0000005 А.</p>
+
+  <h2>2. Время пересчёта</h2>
+  <p class="say"><b>Вслух:</b> «Пересчёт типичной схемы X-4: медиана <b>0,015 мс</b>, максимум <b>1,68 мс</b>. На самой большой VIII-6: медиана <b>0,025 мс</b>, максимум <b>2,26 мс</b>. Это чистое время <code>solve()</code> в Chrome, без отрисовки React».</p>
+  <p class="compact"><b>Источники:</b> замер из #50 применим к <code>a01a24a</code> (<code>git diff 353f046d..a01a24a -- laborant/src/circuit laborant/src/labs/circuits laborant/src/check</code> пуст). Linux x86_64, 4 vCPU Xeon E-2386G 3,50 ГГц, 7,8 ГиБ RAM, без GPU; Headless Chrome 159.0.8154.6 (Playwright 1.65.2); Vite dev <code>http://127.0.0.1:5180</code>; таймер 0,005 мс, <code>crossOriginIsolated=true</code>.</p>
+  <p class="compact"><b>Методика:</b> 300 прогрева + 5000 замеров на схему; состояние меняется (ключ, реостат 0,5↔1,0); <code>performance.now()</code> только вокруг <code>solve()</code>; React и paint не входят. <code>bench.mjs</code> и <code>bench-result.json</code> — вне репозитория (<code>laborant-measure/</code>). X-4: 5 приборов, 6 проводов; VIII-6 (<code>main6</code>): 8 приборов, 10 проводов.</p>
+
+  <h2>3. Стоимость в месяц</h2>
+  <p class="say"><b>Вслух:</b> «<b>0 ₽ в месяц, для учеников бесплатно; платный ключ модели необязателен, оценка до $13,50 в месяц при предельной нагрузке</b>».</p>
+  <p class="compact"><b>Источники:</b> продукт бесплатный для учеников и учителей — <code>docs/laborant-free.md</code>. Хостинг Freebuff Sites, план Free — <b>0 ₽</b> (лимиты: 20 сайтов, 100 000 вызовов/мес, 5 000 CPU-с/мес, 100 000 записей БД/мес, 50 000 000 чтений/мес, 100 МБ D1). Домен <code>https://laborant.freebuff.site/</code> — бесплатный поддомен Freebuff, <b>0 ₽</b>.</p>
+  <p class="compact"><b>Модель наставника:</b> ключ <code>MENTOR_API_KEY</code> необязателен (<code>laborant/sites/worker.mjs</code>); без ключа <code>GET /api/ask</code> → <code>{"available":false}</code>, <code>POST</code> → 503 — <b>0 ₽</b>. Бесплатный Gemini free tier — <b>0 ₽</b>; платный ключ — по желанию.</p>
+  <p class="compact"><b>Оценка платного ключа:</b> <code>gemini-flash-latest</code> (<code>laborant/sites/mentor-edge.mjs</code>), в расчёте — Gemini 3.8 Flash, <b>оценка</b>. Тариф на 16.12.2026: $0,75 за 1 млн входных и $3,75 за 1 млн выходных токенов до 31.12.2026; с 01.01.2027 — $1,50 / $7,50. Потолок 300 запросов/день (<code>AI_LIMITS.appPerDay = 300</code>) = 9000/мес. При 1000 входных + 200 выходных токенов на запрос: 9000 × (1000×0,75 + 200×3,75) / 1 000 000 = <b>$13,50/мес</b> до 31.12.2026; с 01.01.2027 — <b>оценка ≈ $27/мес</b>. Логов расходов и счетов нет: это оценка, а не факт.</p>
+  <p class="compact"><b>Остальное:</b> Jitsi (<code>fairmeeting.net</code>), WebRTC, шрифты и зависимости — <b>0 ₽</b>; платных сервисов нет.</p>
+
+  <footer class="page-footer">
+    <span>Лаборант · печатный комплект к защите · 17.12.2026</span>
+    <span>Страница 2 из 6</span>
+  </footer>
+</section>
+
+<!-- PAGE 3: ONE-PAGER -->
+<section class="page one-pager">
+  <header class="op-header">
+    <p class="eyebrow">Niko · «Лаборант»</p>
+    <h1>Лаборант <span>школьная лаборатория физики в браузере</span></h1>
+    <p class="lead">36 лабораторных работ VII–XI классов по программе Беларуси: живые приборы, проверка тетради, уроки и ИИ-наставник. Без установки и входа.</p>
+    <p class="site">laborant.freebuff.site — открывается без входа</p>
+  </header>
+
+  <div class="op-grid">
+    <div class="card">
+      <h2>Что это</h2>
+      <p><b>«Лаборант» — виртуальная лаборатория физики.</b> Ученик собирает установку, снимает показания, проверяет тетрадь и открывает урок. Показания считают модели: решатель цепей и физические расчёты, а не записанная картинка.</p>
+      <p class="stats"><b>36</b> работ, VII–XI · <b>0</b> установок · <b>1</b> браузер</p>
+    </div>
+    <div class="card">
+      <h2>Для кого и какую проблему решает</h2>
+      <p><b>Кому:</b> ученикам VII–XI классов и учителям физики.</p>
+      <p><b>Проблема:</b> приборов не хватает на всех, опыт идёт у доски, ошибки в тетрадях видны после урока.</p>
+      <p><b>Решение:</b> свой стол с приборами у каждого в браузере; проверка и подсказка — сразу.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Как идёт работа</h2>
+    <p class="flow"><b>01 Ученик</b> — открывает работу класса по коду или без входа. → <b>02 Схема</b> — собирает цепь из приборов и снимает шкалы. → <b>03 Проверка</b> — сверяет таблицу тетради с приборами и расчётом. → <b>04 Урок</b> — повторяет тему по шагам, если нужна теория.</p>
+  </div>
+
+  <div class="op-grid">
+    <div class="card">
+      <h2>Что видит ученик</h2>
+      <ul>
+        <li><b>Стол с приборами</b>, подсказка «что делать сейчас» и ход работы.</li>
+        <li><b>Проверка тетради</b>: сверка чисел с приборами и объяснение ошибки.</li>
+        <li><b>Урок по теме</b> и наставник: наводящие вопросы вместо ответа.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Что видит учитель</h2>
+      <ul>
+        <li><b>Класс по коду</b>: кто в сети, кто за столом, у кого ошибка.</li>
+        <li><b>Стол ученика в реальном времени</b>: схема, показания, шаг и подсказка.</li>
+        <li><b>Видеосвязь</b> с классом.</li>
+      </ul>
+    </div>
+  </div>
+
+  <table class="op-table" aria-label="Что было в школах и что теперь">
+    <thead>
+      <tr><th>Было в школах</th><th>Теперь</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Один комплект приборов на класс, опыт у доски.</td><td>У каждого ученика свой стол с приборами в браузере.</td></tr>
+      <tr><td>Схему собирают один раз и показывают классу.</td><td>Каждый собирает цепь сам и снимает показания.</td></tr>
+      <tr><td>Тетради проверяют после урока вручную.</td><td><b>Проверка сразу</b> сверяет числа и расчёт и объясняет ошибку.</td></tr>
+      <tr><td>Учитель узнаёт, кто застрял, когда сдана работа.</td><td>Учитель видит класс в реальном времени и шлёт подсказку.</td></tr>
+      <tr><td>Дома и на дистанте — учебник и видео, без опытов.</td><td>Работает в браузере на компьютере и телефоне; есть уроки.</td></tr>
+    </tbody>
+  </table>
+
+  <p class="note">Скриншоты трёх экранов (стол, проверка, класс) — в <code>docs/defence/one-pager.html</code> и на сайте <code>laborant.freebuff.site</code>.</p>
+
+  <footer class="page-footer">
+    <span>Niko · «Лаборант» · one-pager</span>
+    <span>Страница 3 из 6</span>
+  </footer>
+</section>
+
+<!-- PAGE 4: TEACHER SCHEME -->
+<section class="page teacher-scheme">
+  <h1>Что «Лаборант» делает для учителя</h1>
+  <p class="lead">Схема режима класса: всё бесплатно, без установки; ученик входит по коду класса и с согласием.</p>
+
+  <div class="scheme-item">
+    <div class="num">1</div>
+    <div>
+      <h2>Класс по коду</h2>
+      <p>Учитель открывает вкладку «Мой класс» → «Я наставник — создать класс». Появляется код из шести символов. Ученик вводит код, имя и ставит галочку согласия. Данные класса хранятся на сервере до 48 часов.</p>
+    </div>
+  </div>
+
+  <div class="scheme-item">
+    <div class="num">2</div>
+    <div>
+      <h2>Класс в реальном времени</h2>
+      <p>Учитель видит, кто в сети, кто за столом, на каком шаге, у кого ошибка; счёт ошибок по классу.</p>
+    </div>
+  </div>
+
+  <div class="scheme-item">
+    <div class="num">3</div>
+    <div>
+      <h2>Стол ученика</h2>
+      <p>Учитель открывает карточку ученика и видит тот же стол в реальном времени: схема, показания, шаг и подсказка.</p>
+    </div>
+  </div>
+
+  <div class="scheme-item">
+    <div class="num">4</div>
+    <div>
+      <h2>Подсказка ученику</h2>
+      <p>Учитель пишет подсказку или выбирает готовый чип (например, «Проверь расчёт по своим же числам.») и нажимает «Отправить подсказку». Ученик видит тост «Подсказка наставника».</p>
+    </div>
+  </div>
+
+  <div class="scheme-item">
+    <div class="num">5</div>
+    <div>
+      <h2>Проверка тетради</h2>
+      <p>Ученик сверяет таблицу с показаниями приборов и расчётом; Лаборант объясняет ошибку, а не ставит крест. Учитель видит этап и ошибки ученика.</p>
+    </div>
+  </div>
+
+  <div class="scheme-item">
+    <div class="num">6</div>
+    <div>
+      <h2>Уроки и ИИ-наставник</h2>
+      <p>46 тем уроков IX–XI классов. ИИ-наставник даёт наводящие вопросы и не называет готовое число; без ключа модели он выключен и пишет «Наставник не подключён».</p>
+    </div>
+  </div>
+
+  <div class="scheme-item">
+    <div class="num">7</div>
+    <div>
+      <h2>Доклад по классу и видеосвязь</h2>
+      <p>«Доклад по классу» — сводка вопросов учеников для учителя; без ключа модели — мягкий отказ: «Модель не подключена: нет ключа. Доклад никуда не отправлялся.» Видеосвязь с классом — Jitsi (<code>fairmeeting.net</code>) и WebRTC.</p>
+    </div>
+  </div>
+
+  <div class="scheme-item">
+    <div class="num">8</div>
+    <div>
+      <h2>Приватность, удаление и границы</h2>
+      <p>Класс и связанные данные удаляются автоматически через 48 часов; ученик может скачать или удалить свои данные; учитель может удалить класс; вход требует согласия. Оценки Лаборант не ставит. Офлайн-оболочки нет: уже открытая вкладка работает без сети, холодная перезагрузка — ошибка браузера. 36 лабораторных работ VII–XI классов; телефон, планшет, компьютер.</p>
+    </div>
+  </div>
+
+  <footer class="page-footer">
+    <span>Лаборант · печатный комплект к защите · 17.12.2026</span>
+    <span>Страница 4 из 6</span>
+  </footer>
+</section>
+
+<!-- PAGE 5: DEMO STEPS -->
+<section class="page demo">
+  <h1>Демонстрация на защите: шаги</h1>
+  <p class="meta">17.12.2026, 16:10 · мультиборд 1920×1200 · 10 минут · сайт <code>laborant.freebuff.site</code> · one-pager <code>/docs/defence/one-pager</code></p>
+
+  <div class="card">
+    <h2>Подготовка до выхода</h2>
+    <p>Браузер 1920×1200 на весь экран. Вкладки: <code>laborant.freebuff.site</code> и <code>/docs/defence/one-pager</code>. Окно инкогнито (<code>Ctrl+Shift+N</code>) на <code>laborant.freebuff.site</code> для ученика.</p>
+    <p><b>Тестовая тема:</b> X № 4 «Измерение ЭДС и внутреннего сопротивления источника тока», урок «Закон Ома для полной электрической цепи». <b>Запасная:</b> X № 1 «Изучение изотермического процесса».</p>
+  </div>
+
+  <ol class="steps">
+    <li><b>Главная.</b> Класс X уже выбран. Нажать «4 · Измерение ЭДС и внутреннего сопротивления источника тока».</li>
+    <li><b>Задание.</b> Прочитать название вслух. Нажать «К столу».</li>
+    <li><b>Стол, комплект пуст.</b> В полосе «Комплект» нажать по одному разу: «Источник», «Ключ», «Амперметр», «Вольтметр», «Реостат». В заголовке — «5 из 5 на столе».</li>
+    <li><b>Провода.</b> Для каждой пары нажать первую клемму, затем вторую: «+» вольтметра → «+» источника; «−» вольтметра → «−» источника; «+» источника → <code>a</code> ключа; <code>b</code> ключа → «+» амперметра; «−» амперметра → <code>a</code> реостата; <code>b</code> реостата → «−» источника. Подождать 1 с; подсказка «ЭДС записана. Замкни ключ — коснись его на столе.» В журнале ЭДС 4,5 В.</li>
+    <li><b>Первый опыт.</b> Один раз нажать на ключ на столе. Подождать 1 с; подсказка «Первая строка готова. Сдвинь ползунок реостата и повтори опыт — нужна ещё одна строка (1 из 2).»</li>
+    <li><b>Второй опыт.</b> Перетащить ползунок реостата влево примерно на треть хода, не до упора. Подождать 1 с; подсказка «Данных достаточно. Нажми „Проверить тетрадь“…», появляется кнопка «Проверить тетрадь».</li>
+    <li><b>Урок.</b> Нажать «Урок по теме» (над доской слева). Откроется «Закон Ома для полной электрической цепи», подпись «X · Постоянный электрический ток». Нажать стрелку «Назад» слева вверху — вернёт на тот же стол с проводами и показаниями.</li>
+    <li><b>Проверка тетради.</b> Нажать «Проверить тетрадь» → «Посмотреть на примере». Подождать около 2 с. Появится «Пример страницы», строка «Что показывали приборы у тебя» и строки сверки. Прокрутить вниз. Ожидаемые строки: «ЭДС: 4,5 В — Совпадает с прибором», «Опыт 1 … — Отсчёты совпадают с приборами, расчёт верный», «Опыт 2 … — Это U/I — сопротивление внешней цепи, а не r». Нажать «Завершить работу». На главной: «1 из 36 работ», кнопка «Открыть снова».</li>
+    <li><b>Возврат на стол.</b> Нажать «Открыть снова» → «К столу». Приборы, провода и показания на месте — показать комплект и живые провода.</li>
+    <li><b>Режим класса.</b> Основное окно: «Мой класс» → «Я наставник — создать класс», запомнить код из 6 символов. Инкогнито: «Мой класс» → код → имя «Аня Тест» → согласие → «Войти» → «Работы» → X № 4 → «К столу». Основное окно: карточка «Аня Тест» → чип «Проверь расчёт по своим же числам.» → «Отправить подсказку»; у ученика тост «Подсказка наставника».</li>
+    <li><b>One-pager.</b> Переключиться на вкладку <code>laborant.freebuff.site/docs/defence/one-pager</code>.</li>
+  </ol>
+
+  <div class="card">
+    <h2>Если что-то пошло не так</h2>
+    <p><b>Нет сети:</b> не перезагружать — открытая вкладка работает; холодная перезагрузка — ошибка браузера. <b>Клик не сработал:</b> «Понятно» → «Что делать сейчас»; неверный провод — нажать на провод → «Убрать провод»; полярность — вольтметр «+» к «+» источника, «−» к «−». <b>Застряло:</b> открыть работу заново (стол сохраняется) или запасная X № 1; в крайнем случае — one-pager.</p>
+  </div>
+
+  <footer class="page-footer">
+    <span>Лаборант · печатный комплект к защите · 17.12.2026</span>
+    <span>Страница 5 из 6</span>
+  </footer>
+</section>
+
+<!-- PAGE 6: SOURCES -->
+<section class="page sources">
+  <h1>Источники</h1>
+  <p class="meta">Короткий список к защите. Дата обращения к электронным источникам — 15.12.2026.</p>
+
+  <ol>
+    <li>Учебная программа по учебному предмету «Физика» для VII–IX классов учреждений образования, реализующих образовательные программы общего среднего образования, с русским языком обучения и воспитания : утв. постановлением М-ва образования Респ. Беларусь 29.07.2025 № 132 // Национальный образовательный портал : [сайт]. – URL: https://adu.by/images/2025/08/12/Fizika-7-9.pdf (дата обращения: 15.12.2026).</li>
+    <li>Учебная программа по учебному предмету «Физика» для X–XI классов учреждений образования, реализующих образовательные программы общего среднего образования, с русским языком обучения и воспитания (базовый уровень) : утв. постановлением М-ва образования Респ. Беларусь 29.07.2025 № 132 // Национальный образовательный портал : [сайт]. – URL: https://adu.by/images/2025/08/12/Fizika-10-11.pdf (дата обращения: 15.12.2026).</li>
+    <li>Исаченкова, Л. А. Физика : учебник для 8 класса учреждений образования, реализующих образовательные программы общего среднего образования, с русским языком обучения и воспитания / Л. А. Исаченкова, Е. В. Громыко, В. В. Дорофейчик, Ю. Д. Лещинский ; под ред. Л. А. Исаченковой. – 2-е изд., пересмотр. – Минск : Адукацыя і выхаванне, 2024. – 176 с. : ил. – ISBN 978-985-03-4116-7.</li>
+    <li>Электрическая цепь постоянного тока: виртуальная лаборатория = Circuit Construction Kit: DC – Virtual Lab : [сайт] / PhET Interactive Simulations, University of Colorado Boulder. – URL: https://phet.colorado.edu/ru/simulations/circuit-construction-kit-dc-virtual-lab (дата обращения: 15.12.2026).</li>
+    <li>EveryCircuit : [сайт] / MuseMaze, Inc. – URL: https://everycircuit.com/ (дата обращения: 15.12.2026).</li>
+    <li>Algodoo : [сайт] / Algoryx. – URL: https://www.algodoo.com/ (дата обращения: 15.12.2026).</li>
+    <li>Опыты на экране: как устроены виртуальные лаборатории для школьников // Сайт Москвы : [сайт]. – 29.09.2021. – URL: https://www.mos.ru/news/item/96771073/ (дата обращения: 15.12.2026).</li>
+    <li>Finkelstein, N. D. When learning about the real world is better done virtually: a study of substituting computer simulations for laboratory equipment / N. D. Finkelstein [et al.] // Phys. Rev. ST Phys. Educ. Res. – 2005. – Vol. 1, art. 010103. – DOI: 10.1103/PhysRevSTPER.1.010103. – URL: https://journals.aps.org/prper/abstract/10.1103/PhysRevSTPER.1.010103 (дата обращения: 15.12.2026).</li>
+    <li>Бессонов, Л. А. Теоретические основы электротехники. Электрические цепи : учебник для академического бакалавриата / Л. А. Бессонов. – 12-е изд., испр. и доп. – Москва : Юрайт, 2019. – 831 с. : ил. – (Бакалавр. Академический курс). – ISBN 978-5-534-10731-9.</li>
+    <li>Харазян, О. Г. Обучение физике на основе комплексного выполнения реального и виртуального учебного эксперимента / О. Г. Харазян // Информатизация образования – 2014: педагогические аспекты создания и функционирования виртуальной образовательной среды : [материалы конф.]. – Минск : БГУ, 2014. – С. 417–421. – URL: https://elib.bsu.by/handle/123456789/105331 (дата обращения: 15.12.2026).</li>
+  </ol>
+
+  <div class="links">
+    <h2>Материалы проекта</h2>
+    <p><b>Сайт:</b> https://laborant.freebuff.site · <b>Репозиторий:</b> https://github.com/niko-vr/laborant</p>
+    <p><b>Сценарий защиты:</b> <code>docs/defence/scenario.md</code> · <b>Цифры:</b> <code>docs/defence/numbers.md</code></p>
+    <p><b>One-pager:</b> <code>docs/defence/one-pager.html</code> · <b>Финальная проверка:</b> <code>docs/defence/final-check.md</code></p>
+    <p><b>Политика и условия:</b> <code>/privacy</code>, <code>/terms</code> · <b>Печатный комплект:</b> <code>docs/defence/print/</code></p>
+  </div>
+
+  <footer class="page-footer">
+    <span>Лаборант · печатный комплект к защите · 17.12.2026</span>
+    <span>Страница 6 из 6</span>
+  </footer>
+</section>
+
+</body>
+</html>
