@@ -3,6 +3,7 @@ import { Bench } from '../../bench/Bench';
 import type { PartKind, Placed, Solution, Wire } from '../../circuit/solver';
 import type { LabConfig, LabId } from '../../data/configs';
 import type { BenchProps, Equipment, Reading } from '../types';
+import { buildX4Guide } from './x4Guide';
 
 export type CircuitState = { parts: Placed[]; wires: Wire[] };
 export const EMPTY_CIRCUIT: CircuitState = { parts: [], wires: [] };
@@ -48,7 +49,7 @@ function useNarrowBench() {
 
 /** Стол для электрических цепей: общий конструктор Bench и правило, какие показания писать в журнал. */
 export function circuitBench(cfg: LabConfig, toReadings: (s: Solution, parts: Placed[]) => Reading[]) {
-  return function CircuitLab({ state, setState, log, readOnly }: BenchProps<CircuitState>) {
+  return function CircuitLab({ state, setState, log, readings, readOnly }: BenchProps<CircuitState>) {
     const narrow = useNarrowBench();
     // Раскладка из темы: если для работы задана аккуратная сетка, приборы встают по ней.
     const layout = useMemo<LabConfig>(() => {
@@ -59,7 +60,19 @@ export function circuitBench(cfg: LabConfig, toReadings: (s: Solution, parts: Pl
     const setParts = useCallback((fn: (p: Placed[]) => Placed[]) => setState((s) => ({ ...s, parts: fn(s.parts) })), [setState]);
     const setWires = useCallback((fn: (w: Wire[]) => Wire[]) => setState((s) => ({ ...s, wires: fn(s.wires) })), [setState]);
     const onStable = useCallback((s: Solution, parts: Placed[]) => toReadings(s, parts).forEach(log), [log]);
-    return <Bench lab={layout} parts={state.parts} wires={state.wires} setParts={setParts} setWires={setWires} onStable={onStable} readOnly={readOnly} />;
+    const guide = cfg.id === 'x-4' ? buildX4Guide(state, readings) : null;
+    return (
+      <Bench
+        lab={layout}
+        parts={state.parts}
+        wires={state.wires}
+        setParts={setParts}
+        setWires={setWires}
+        onStable={onStable}
+        readOnly={readOnly}
+        guide={guide}
+      />
+    );
   };
 }
 

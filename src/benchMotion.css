@@ -1,0 +1,236 @@
+/*
+ * Bench and X-4 demo path motion. Built only on the shared tokens in motion.css:
+ * small things use --dur-fast, state changes --dur-base, one-shots --dur-slow.
+ * No bounce, no long chains.
+ */
+
+/* A placed or dropped part settles where it was aimed. */
+.part-inner {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.part.dragging .part-inner {
+  transform: scale(1.04);
+}
+
+.part-focus {
+  pointer-events: none;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.wire-line {
+  /* Animation is added only when motion is allowed, so reduced motion still shows full wires. */
+  pointer-events: none;
+}
+
+.wire-guide {
+  pointer-events: none;
+  animation: bench-focus-in var(--dur-base) var(--ease-out);
+}
+
+.terminal-next-ring,
+.slider-next-ring {
+  pointer-events: none;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bench-focus-in var(--dur-base) var(--ease-out);
+}
+
+/* The key lever moves with the shared easing, no overshoot. */
+.key-lever {
+  transition: transform var(--dur-base) var(--ease-out);
+}
+
+/* Tray: the next part gets the accent once; a used slot fades back. */
+.tray-item {
+  transition:
+    background-color var(--dur-base) var(--ease-out),
+    border-color var(--dur-base) var(--ease-out),
+    color var(--dur-base) var(--ease-out),
+    opacity var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.tray-item.next {
+  background: #fff7ef;
+  border-color: var(--spark);
+  box-shadow: 0 3px 0 var(--spark-edge);
+  color: var(--ink);
+  animation: tray-next-in var(--dur-base) var(--ease-out);
+}
+
+/* Work screen: hint card, done steps, ready button. */
+.work-screen .next-step {
+  transition:
+    background-color var(--dur-base) var(--ease-out),
+    border-color var(--dur-base) var(--ease-out);
+}
+
+.hint-text {
+  animation: bench-hint-in var(--dur-fast) var(--ease-out);
+}
+
+.work-task li {
+  transition:
+    opacity var(--dur-slow) var(--ease-out),
+    color var(--dur-slow) var(--ease-out);
+}
+
+.work-task li.now::marker {
+  color: var(--spark);
+  font-weight: 900;
+}
+
+.work-task li.done {
+  opacity: 0.55;
+  animation: task-done var(--dur-slow) var(--ease-out);
+}
+
+.work-task li.done::marker {
+  color: var(--ok);
+}
+
+.next-step.ready .next-done {
+  animation: ready-in var(--dur-base) var(--ease-out);
+}
+
+/* Wrong action: red outline plus one short shake, never a modal. */
+.note {
+  border-top-color: var(--bad);
+  box-shadow: inset 0 0 0 2px rgba(229, 72, 77, 0.16);
+  animation: note-fault var(--dur-slow) var(--ease-out);
+}
+
+.next-step.bad {
+  animation: fault-shake var(--dur-slow) var(--ease-in-out);
+}
+
+@keyframes part-land {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+@keyframes wire-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes bench-focus-in {
+  from {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+}
+
+@keyframes tray-next-in {
+  from {
+    transform: translateY(var(--press-distance));
+  }
+}
+
+@keyframes bench-hint-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--press-distance) * -1));
+  }
+}
+
+@keyframes task-done {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.55;
+  }
+}
+
+@keyframes ready-in {
+  from {
+    opacity: 0;
+    transform: scale(var(--enter-scale));
+  }
+}
+
+@keyframes note-fault {
+  0% {
+    opacity: 0;
+    transform: translateY(var(--enter-distance));
+  }
+  35% {
+    opacity: 1;
+    transform: translateX(calc(var(--press-distance) * -1));
+  }
+  55% {
+    transform: translateX(var(--press-distance));
+  }
+  75% {
+    transform: translateX(calc(var(--press-distance) * -0.5));
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes fault-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(calc(var(--press-distance) * -1));
+  }
+  40% {
+    transform: translateX(var(--press-distance));
+  }
+  60% {
+    transform: translateX(calc(var(--press-distance) * -0.5));
+  }
+  80% {
+    transform: translateX(calc(var(--press-distance) * 0.5));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .part-inner {
+    animation: part-land var(--dur-base) var(--ease-out);
+  }
+
+  .part.dragging .part-inner {
+    animation: none;
+  }
+
+  .wire-line {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: wire-draw var(--dur-slow) var(--ease-out) forwards;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .part-inner,
+  .part-focus,
+  .wire-guide,
+  .terminal-next-ring,
+  .slider-next-ring,
+  .key-lever,
+  .tray-item,
+  .tray-item.next,
+  .hint-text,
+  .work-task li,
+  .next-step.bad,
+  .note,
+  .next-step.ready .next-done {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .work-task li.done {
+    opacity: 0.55;
+  }
+}
