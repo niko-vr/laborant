@@ -25,6 +25,7 @@ import './lesson-link.css';
 import './l18-fix.css';
 import './antislop.css';
 import './offline/offline.css';
+import './layout-perf.css';
 import { registerOfflineShell } from './offline/register';
 
 createRoot(document.getElementById('root')!).render(

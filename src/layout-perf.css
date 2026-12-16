@@ -1,0 +1,187 @@
+/*
+ * Motion performance for the current Laborant theme.
+ * Loaded last in main.tsx. Phone touch targets, safe margins and board
+ * scaling that theme-lab.css / ux.css already provide are not repeated.
+ */
+
+/* Compositor hints, added only to elements that actually move. */
+.screen {
+  will-change: transform, opacity;
+}
+
+.sheet,
+.drag-ghost,
+.scan {
+  will-change: transform;
+}
+
+/* Button and quiz press animations: transform only, no shadow/filter tween. */
+.btn,
+.quiz-option {
+  transition: transform var(--dur-fast, 140ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+/* Stage width is set at breakpoints; animating max-width forces layout. */
+.stage-wrap {
+  transition: none;
+}
+
+/* Progress bar uses scaleX instead of animating width. */
+.progress span {
+  width: 100%;
+  transform-origin: left center;
+  transition: transform var(--dur-slow) var(--ease-out);
+}
+
+/* Scan line: full-height wrapper moves with translateY, no box-shadow glow. */
+.scan {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  pointer-events: none;
+  background: none;
+  box-shadow: none;
+  animation: scan 1.3s ease-in-out infinite alternate;
+}
+
+.scan::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--spark);
+}
+
+@keyframes scan {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+/* Drag ghost: drop the filter drop-shadow, keep a flat opacity lift. */
+.drag-ghost {
+  opacity: 0.95;
+  filter: none;
+  will-change: transform;
+}
+
+/* Phone and tablet safe margins (current theme uses 10–14 px). */
+@media (max-width: 959px) {
+  .bar {
+    padding: calc(16px + var(--safe-t)) 16px 10px;
+  }
+
+  .work-screen .bar {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .table-wrap {
+    margin: 0 16px;
+  }
+
+  .tray {
+    padding: 10px 16px 0;
+  }
+
+  .bench-meta {
+    padding: 0 16px 8px;
+  }
+
+  .stories {
+    padding: 0 16px 8px;
+  }
+
+  .stage-wrap {
+    margin: 0 16px;
+  }
+
+  .story-controls {
+    margin: 12px 16px 0;
+  }
+
+  .lesson-screen .story-controls {
+    padding-left: 16px;
+    padding-right: 16px;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+
+  .lesson-card {
+    margin: 14px 16px 0;
+  }
+
+  .check-screen .check-hero,
+  .check-screen .info,
+  .check-screen .results,
+  .check-screen .measured {
+    margin-left: 16px;
+    margin-right: 16px;
+  }
+
+  .hint-toast {
+    left: 16px;
+    right: 16px;
+    top: calc(16px + var(--safe-t));
+  }
+
+  .ask-dock {
+    right: 16px;
+    max-width: calc(100vw - 32px);
+  }
+
+  .ask-bar .ask-panel {
+    top: calc(116px + var(--safe-t));
+    right: 16px;
+  }
+
+  .ask-panel {
+    width: min(340px, calc(100vw - 32px));
+  }
+
+  /* Remaining phone touch targets (footer links, range and coach are in theme-lab.css). */
+  .seg button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 12px;
+  }
+
+  .tabs.seg button {
+    padding: 0 10px;
+  }
+
+  .chip-row.wrap button {
+    min-height: 44px;
+    padding: 8px 12px;
+  }
+
+  .tray-fold-close {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+/* Reduced motion: static scan line near the middle instead of the sweep. */
+@media (prefers-reduced-motion: reduce) {
+  .scan {
+    animation: none !important;
+    top: 50%;
+    transform: none;
+  }
+
+  .btn,
+  .quiz-option,
+  .progress span {
+    transition: none !important;
+  }
+}
