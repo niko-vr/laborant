@@ -3,6 +3,7 @@ import { diagnose, explain, type Finding } from '../circuit/diagnose';
 import { RHEOSTAT_MIN_POS, solve, type End, type PartKind, type Placed, type Solution, type Wire } from '../circuit/solver';
 import type { LabConfig, Meter } from '../data/configs';
 import { reportLive } from '../class/live';
+import type { X4Guide } from '../labs/circuits/x4Guide';
 import { Icon } from '../ui/Icon';
 import { useMotion } from '../motion';
 import { ReadoutPopover } from './ReadoutPopover';
@@ -43,12 +44,14 @@ type Props = {
   /** Цепь простояла без изменений и без ошибок — показания можно записать в журнал прибора. */
   onStable: (solution: Solution, parts: Placed[]) => void;
   readOnly?: boolean;
+  /** Подсказка демо-пути X № 4: что подсветить на следующем действии. */
+  guide?: X4Guide | null;
 };
 
 const same = (a: End, b: End) => a.part === b.part && a.term === b.term;
 let wireSeq = 0;
 
-export function Bench({ lab, parts, wires, setParts, setWires, onStable, readOnly }: Props) {
+export function Bench({ lab, parts, wires, setParts, setWires, onStable, readOnly, guide }: Props) {
   const KIT = lab.kit;
   const tableRef = useRef<HTMLDivElement>(null);
   const trayRef = useRef<HTMLDivElement>(null);
@@ -349,6 +352,10 @@ export function Bench({ lab, parts, wires, setParts, setWires, onStable, readOnl
 
   const selected = wires.find((w) => w.id === selectedWire);
   const selectedMid = selected && terminalPoint(selected.a) && terminalPoint(selected.b) ? wirePath(terminalPoint(selected.a)!, terminalPoint(selected.b)!).mid : null;
+  const focus = guide?.focus ?? null;
+  const focusEnds = focus?.kind === 'terminals' ? focus.ends : null;
+  const focusA = focusEnds ? terminalPoint(focusEnds[0]) : null;
+  const focusB = focusEnds ? terminalPoint(focusEnds[1]) : null;
 
   // Окошко показаний: рядом с прибором, целиком на столе, не закрывает сам прибор.
   const popover = (() => {
@@ -426,28 +433,49 @@ export function Bench({ lab, parts, wires, setParts, setWires, onStable, readOnl
             })}
           </g>
 
-          {parts.map((p) => (
-            <g
-              key={p.id}
-              className="part"
-              data-part={p.id}
-              transform={`translate(${p.x} ${p.y})${drag?.kind === 'part' && drag.id === p.id && drag.moved ? ' scale(1.04)' : ''}`}
-              opacity={drag?.kind === 'part' && drag.id === p.id && drag.overTray ? 0.45 : 1}
-              onPointerDown={startPart(p.id)}
-            >
-              {p.id === 'source' && <SourceBody label={lab.sourceLabel} />}
-              {p.id === 'lamp' && <LampBody glow={glow} />}
-              {p.id === 'key' && <KeyBody closed={!!p.closed} />}
-              {p.id === 'ammeter' && <MeterBody angle={angle} letter="A" />}
-              {p.id === 'voltmeter' && <MeterBody angle={vAngle} letter="V" />}
-              {p.id === 'rheostat' && <RheostatBody pos={p.pos ?? 1} />}
-              {p.id === 'resistor' && <ResistorBody bands={['br', 'bk', 'bk', 'gd', 'gy']} />}
-              {p.id === 'r1' && <ResistorBody tag="R₁" bands={['yl', 'rd', 'bk', 'gd', 'gy']} />}
-              {p.id === 'r2' && <ResistorBody tag="R₂" bands={['yl', 'bl', 'bk', 'gd', 'gy']} />}
-              {p.id === 'junctionA' && <JunctionBody letter="A" />}
-              {p.id === 'junctionB' && <JunctionBody letter="B" />}
-            </g>
-          ))}
+          {parts.map((p) => {
+            const dragging = drag?.kind === 'part' && drag.id === p.id && drag.moved;
+            const focused = focus?.kind === 'part' && focus.part === p.id;
+            const { w, h } = SIZE[p.id];
+            return (
+              <g
+                key={p.id}
+                className={`part${dragging ? ' dragging' : ''}`}
+                data-part={p.id}
+                transform={`translate(${p.x} ${p.y})`}
+                opacity={drag?.kind === 'part' && drag.id === p.id && drag.overTray ? 0.45 : 1}
+                onPointerDown={startPart(p.id)}
+              >
+                {focused && (
+                  <rect
+                    className="part-focus"
+                    x={-w / 2 - 8}
+                    y={-h / 2 - 8}
+                    width={w + 16}
+                    height={h + 16}
+                    rx={20}
+                    fill="none"
+                    stroke="#FF5B3A"
+                    strokeWidth={2.5}
+                    strokeDasharray="6 5"
+                  />
+                )}
+                <g className="part-inner">
+                  {p.id === 'source' && <SourceBody label={lab.sourceLabel} />}
+                  {p.id === 'lamp' && <LampBody glow={glow} />}
+                  {p.id === 'key' && <KeyBody closed={!!p.closed} />}
+                  {p.id === 'ammeter' && <MeterBody angle={angle} letter="A" />}
+                  {p.id === 'voltmeter' && <MeterBody angle={vAngle} letter="V" />}
+                  {p.id === 'rheostat' && <RheostatBody pos={p.pos ?? 1} focus={focus?.kind === 'slider'} />}
+                  {p.id === 'resistor' && <ResistorBody bands={['br', 'bk', 'bk', 'gd', 'gy']} />}
+                  {p.id === 'r1' && <ResistorBody tag="R₁" bands={['yl', 'rd', 'bk', 'gd', 'gy']} />}
+                  {p.id === 'r2' && <ResistorBody tag="R₂" bands={['yl', 'bl', 'bk', 'gd', 'gy']} />}
+                  {p.id === 'junctionA' && <JunctionBody letter="A" />}
+                  {p.id === 'junctionB' && <JunctionBody letter="B" />}
+                </g>
+              </g>
+            );
+          })}
 
           {wires.map((w) => {
             const a = terminalPoint(w.a);
@@ -478,7 +506,16 @@ export function Bench({ lab, parts, wires, setParts, setWires, onStable, readOnl
                   className="wire-glow"
                   pointerEvents="none"
                 />
-                <path className="wire-base" d={d} fill="none" stroke={isSel ? '#FF5B3A' : '#3A3732'} strokeWidth={isSel ? 6 : 4.5} strokeLinecap="round" pointerEvents="none" />
+                <path
+                  className="wire-base wire-line"
+                  pathLength={1}
+                  d={d}
+                  fill="none"
+                  stroke={isSel ? '#FF5B3A' : '#3A3732'}
+                  strokeWidth={isSel ? 6 : 4.5}
+                  strokeLinecap="round"
+                  pointerEvents="none"
+                />
                 {flow.flowing && (
                   <path
                     d={d}
@@ -494,6 +531,19 @@ export function Bench({ lab, parts, wires, setParts, setWires, onStable, readOnl
               </g>
             );
           })}
+
+          {focusA && focusB && (
+            <path
+              className="wire-guide"
+              d={wirePath(focusA, focusB).d}
+              fill="none"
+              stroke="#FF5B3A"
+              strokeWidth={2.5}
+              strokeLinecap="round"
+              strokeDasharray="5 7"
+              opacity={0.55}
+            />
+          )}
 
           {spark && (() => {
             const kp = parts.find((p) => p.id === spark.key);
@@ -528,15 +578,17 @@ export function Bench({ lab, parts, wires, setParts, setWires, onStable, readOnl
               const end = { part: p.id, term };
               const isPending = pending && same(pending, end);
               const hot = drag?.kind === 'wire' && drag.moved && !same(drag.from, end) && Math.hypot(p.x + tx - drag.x, p.y + ty - drag.y) < HIT;
+              const isNext = !!focusEnds && focusEnds.some((e) => same(e, end));
               return (
                 <g
                   key={`${p.id}:${term}`}
-                  className="terminal"
+                  className={`terminal${isNext ? ' next' : ''}`}
                   data-terminal={`${p.id}:${term}`}
                   transform={`translate(${p.x + tx} ${p.y + ty})`}
                   onPointerDown={startTerminal(end)}
                 >
                   <circle r={HIT - 6} fill="transparent" />
+                  {isNext && <circle className="terminal-next-ring" r={18} fill="none" stroke="#FF5B3A" strokeWidth={2.5} strokeDasharray="4 4" />}
                   {(isPending || hot) && <circle r={17} fill="none" stroke="#FF5B3A" strokeWidth={3} />}
                   <Post label={term === '+' ? '+' : term === '-' ? '−' : undefined} color={term === '+' ? '#E5484D' : '#2F6BFF'} />
                 </g>
@@ -600,10 +652,11 @@ export function Bench({ lab, parts, wires, setParts, setWires, onStable, readOnl
         <div className={`tray-items${KIT.length > 5 ? ' many' : ''}${KIT.length === 5 ? ' five' : ''}`}>
           {KIT.map((id) => {
             const used = parts.some((p) => p.id === id);
+            const isNext = focus?.kind === 'tray' && focus.part === id;
             return (
               <div
                 key={id}
-                className={`tray-item${used ? ' used' : ''}`}
+                className={`tray-item${used ? ' used' : ''}${isNext ? ' next' : ''}`}
                 data-tray={id}
                 role="button"
                 aria-label={used ? `${NAMES[id]} на столе` : `Поставить: ${NAMES[id]}`}
