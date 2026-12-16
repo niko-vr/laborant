@@ -124,7 +124,7 @@ export function KeyBody({ closed }: { closed: boolean }) {
   return (
     <g>
       <Base w={108} h={56} />
-      <g transform={`translate(-36 8) rotate(${closed ? 0 : -32})`} style={{ transition: 'transform 160ms cubic-bezier(.3,1.4,.5,1)' }}>
+      <g className="key-lever" transform={`translate(-36 8) rotate(${closed ? 0 : -32})`}>
         <rect x={-3} y={-5} width={76} height={10} rx={5} fill="#B9AE9C" stroke={INK} strokeWidth={2} />
         <circle cx={66} cy={-14} r={9} fill="#FF5B3A" stroke={INK} strokeWidth={2} />
         <path d="M66 -5 V0" stroke={INK} strokeWidth={2} />
@@ -208,7 +208,7 @@ export function JunctionBody({ letter }: { letter: 'A' | 'B' }) {
   );
 }
 
-export function RheostatBody({ pos }: { pos: number }) {
+export function RheostatBody({ pos, focus }: { pos: number; focus?: boolean }) {
   const x = SLIDER.x0 + (SLIDER.x1 - SLIDER.x0) * pos;
   const turns = [];
   for (let k = -50; k <= 50; k += 5) turns.push(<line key={k} x1={k} x2={k + 2} y1={0} y2={22} stroke="#B07A3A" strokeWidth={2} />);
@@ -219,6 +219,9 @@ export function RheostatBody({ pos }: { pos: number }) {
       {turns}
       <line x1={SLIDER.x0 - 6} x2={64} y1={SLIDER.y} y2={SLIDER.y} stroke={INK} strokeWidth={3} strokeLinecap="round" />
       <g transform={`translate(${x} 0)`} data-slider>
+        {focus && (
+          <rect className="slider-next-ring" x={-19} y={-35} width={38} height={60} rx={15} fill="none" stroke="#FF5B3A" strokeWidth={2.5} strokeDasharray="5 5" />
+        )}
         <rect x={-18} y={-34} width={36} height={58} fill="transparent" />
         <rect x={-9} y={-27} width={18} height={18} rx={5} fill="#FF5B3A" stroke={INK} strokeWidth={2} />
         <line x1={0} x2={0} y1={-9} y2={2} stroke={INK} strokeWidth={2.4} />
