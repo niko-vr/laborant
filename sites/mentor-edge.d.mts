@@ -18,7 +18,7 @@ export type PagePhoto = { name: string; image: string };
 export type StudentAsk = { place: 'lesson' | 'bench'; title: string; step: string; readings: string; question: string };
 export type VerdictFact = { tie: boolean; named: string[]; step: string | null; lines: string[] };
 
-export function config(): { base: string; model: string; key: string } | null;
+export function config(): { base: string; model: string; key: string; wire: 'chat' | 'responses' } | null;
 export function cleanSpec(raw: unknown): Spec;
 export function prompt(spec: Spec): string;
 export function parseAnswer(text: string, spec: Spec): Recognized;
