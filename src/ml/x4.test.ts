@@ -4,7 +4,7 @@ import { BUNDLE } from './bundle';
 import { decide } from './decide';
 import { rowsOf } from './dataset';
 import { grid, sample, TEST_PHYS } from './generate';
-import { features, samePage } from './round';
+import { features, samePage, type Row } from './round';
 
 describe('x4 pages', () => {
   it('a correct source page passes the notebook check', () => {
@@ -50,5 +50,22 @@ describe('shipped net', () => {
       if (samePage(s.pages.source, s.pages.load)) hit += 1;
     }
     expect(hit / n).toBeGreaterThan(0.3);
+  });
+
+  it('the order of the two trials does not change the call', () => {
+    for (const phys of grid([4.5], [0.5])) {
+      const s = sample(phys);
+      if (!s) continue;
+      const page = s.pages.source;
+      const flipped = { e: page.e, rows: [page.rows[1], page.rows[0]] as typeof page.rows };
+      expect(decide(BUNDLE, features(flipped)).named).toEqual(decide(BUNDLE, features(page)).named);
+    }
+  });
+
+  it('an honest bench page written with the smaller current first is not read as a scale slip', () => {
+    const page = { e: 4.5, rows: [{ I: 0.43, U: 4.3, r: 0.47 }, { I: 0.75, U: 4.1, r: 0.53 }] as [Row, Row] };
+    const call = decide(BUNDLE, features(page));
+    expect(call.named).not.toContain('scale');
+    expect(call.named).toContain('source');
   });
 });

@@ -68,15 +68,25 @@ describe('X № 4 circuit', () => {
 describe('X № 4 notebook check', () => {
   const take = (closed: boolean, pos: number, rd = EMPTY_EMF) => recordEmf(rd, solve(parts(closed, pos), wires, circuit), parts(closed, pos), 1);
 
-  it('flags U/I in the second row and accepts the first', () => {
+  it('the sample page from a full, honest run is all green', () => {
     const rd = take(true, 1, take(true, 0.5, take(false, 0.5)));
     const page = samplePage(rd)!;
     const items = checkEmf(page, rd);
+    expect(items).toHaveLength(3);
+    expect(items.every((i) => i.ok)).toBe(true);
+    expect(items.map((i) => i.text).join(' ')).not.toMatch(/U\/I|по твоим же числам/);
+  });
+
+  it('flags r written as U/I in the second row and accepts the first', () => {
+    const rd = take(true, 1, take(true, 0.5, take(false, 0.5)));
+    const page = samplePage(rd)!;
+    const row = page.rows[1];
+    const slipped = { ...page, rows: [page.rows[0], { ...row, r: Math.round((row.U / row.I) * 10) / 10 }] };
+    const items = checkEmf(slipped, rd);
     expect(items[0].ok).toBe(true);
     expect(items[1].ok).toBe(true);
     expect(items[2].ok).toBe(false);
     expect(items[2].text).toContain('U/I');
-    expect(items).toHaveLength(3);
   });
 
   it('when EMF was never measured, the loaded voltage written as E is caught', () => {
