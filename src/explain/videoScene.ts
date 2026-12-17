@@ -20,17 +20,20 @@ const NUMBER_KEYS = ['label', 'value', 'unit'];
 const VECTOR_KEYS = ['label', 'x', 'y'];
 const UNSAFE_VIDEO_TEXT =
   /[<>`]|=>|\$\{|\b(?:script|javascript|canvas|getcontext|eval|alert|fetch|document|window|function|require|import|process|constructor|onerror|onload)\b/i;
+/** В формуле можно `<` и `>` (например, «R вольтметра >> R»), остальные запреты те же. */
+const UNSAFE_VIDEO_FORMULA =
+  /`|=>|\$\{|\b(?:script|javascript|canvas|getcontext|eval|alert|fetch|document|window|function|require|import|process|constructor|onerror|onload)\b/i;
 
 const isPlain = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const hasOnlyKeys = (obj: Record<string, unknown>, allowed: string[]) => Object.keys(obj).every((key) => allowed.includes(key));
 const finiteNumber = (v: unknown, max = 1e9): v is number =>
   typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= max;
 
-function cleanText(v: unknown, max: number): string | null {
+function cleanText(v: unknown, max: number, formula = false): string | null {
   if (typeof v !== 'string') return null;
   const s = v.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
   if (!s || s.length > max) return null;
-  if (UNSAFE_VIDEO_TEXT.test(s)) return null;
+  if ((formula ? UNSAFE_VIDEO_FORMULA : UNSAFE_VIDEO_TEXT).test(s)) return null;
   return s;
 }
 
@@ -67,7 +70,7 @@ export function readVideoScene(raw: unknown): VideoScene | null {
     }
     let formula: string | undefined;
     if (hasFormula) {
-      const f = cleanText(rawStep.formula, 120);
+      const f = cleanText(rawStep.formula, 120, true);
       if (f === null) return null;
       formula = f;
     }
