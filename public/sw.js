@@ -8,18 +8,22 @@
  *   попадают в кэш при первой загрузке; повторно работают без сети.
  * - Навигация: сначала сеть с таймаутом 3 с. Свежая страница сразу
  *   кладётся в кэш; если сеть не ответила или упала, отдаётся сохранённая
- *   оболочка. Если страница не сохранена, показывается offline.html.
+ *   оболочка. Для любого маршрута приложения без точной записи отдаётся
+ *   оболочка с канонического адреса «/». Если оболочки нет — offline.html.
  */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const NAVIGATION_TIMEOUT_MS = 3000;
 const SHELL_CACHE = `laborant-shell-${VERSION}`;
 const ASSET_CACHE = `laborant-assets-${VERSION}`;
 const API_CACHE = `laborant-api-${VERSION}`;
+const OFFLINE_MARKER = 'laborant-offline-page';
 
 const origin = self.location.origin;
 const abs = (path) => new URL(path, origin).href;
-const SHELL_KEY = abs('/index.html');
-const OFFLINE_KEY = abs('/offline.html');
+// Хостинг отдаёт канонические адреса «/» и «/offline», а /index.html и
+// /offline.html отвечает 307-редиректом. Кэшируем только канонические адреса.
+const SHELL_KEY = abs('/');
+const OFFLINE_KEY = abs('/offline');
 
 const FALLBACK_HTML = `<!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -57,13 +61,37 @@ function cssAssets(css, base) {
   return [...out];
 }
 
+/** Cache API не принимает ответ, полученный после редиректа. Пересобираем его как обычный 200. */
+async function cleanResponse(res) {
+  if (!res || !res.redirected) return res;
+  const body = await res.arrayBuffer();
+  const headers = new Headers(res.headers);
+  headers.delete('content-encoding');
+  headers.delete('content-length');
+  return new Response(body, { status: res.status, statusText: res.statusText, headers });
+}
+
 async function cacheAsset(cache, url) {
   const res = await fetch(new Request(url, { cache: 'reload' }));
   if (!res.ok) return;
-  await cache.put(url, res.clone());
+  await cache.put(url, (await cleanResponse(res)).clone());
   if (url.split('?')[0].endsWith('.css')) {
     const css = await res.text();
     await Promise.allSettled(cssAssets(css, url).map((asset) => cacheAsset(cache, asset)));
+  }
+}
+
+async function cacheOfflinePage(shell) {
+  // На хостинге с чистыми адресами канонический /offline отдаёт offline.html.
+  // На локальном preview /offline может вернуть оболочку SPA, поэтому
+  // проверяем маркер страницы и при необходимости берём /offline.html.
+  for (const path of ['/offline', '/offline.html']) {
+    const res = await fetch(new Request(abs(path), { cache: 'reload' }));
+    if (!res.ok) continue;
+    const text = await res.clone().text();
+    if (!text.includes(OFFLINE_MARKER)) continue;
+    await shell.put(OFFLINE_KEY, (await cleanResponse(res)).clone());
+    return;
   }
 }
 
@@ -71,13 +99,13 @@ async function precacheShell() {
   const shell = await caches.open(SHELL_CACHE);
   const assets = await caches.open(ASSET_CACHE);
 
-  const htmlRes = await fetch(new Request(abs('/index.html'), { cache: 'reload' }));
+  let htmlRes = await fetch(new Request(SHELL_KEY, { cache: 'reload' }));
+  if (!htmlRes.ok) htmlRes = await fetch(new Request(abs('/index.html'), { cache: 'reload' }));
   if (!htmlRes.ok) throw new Error(`shell ${htmlRes.status}`);
   const html = await htmlRes.clone().text();
-  await shell.put(SHELL_KEY, htmlRes.clone());
+  await shell.put(SHELL_KEY, (await cleanResponse(htmlRes)).clone());
 
-  const offlineRes = await fetch(new Request(OFFLINE_KEY, { cache: 'reload' }));
-  if (offlineRes.ok) await shell.put(OFFLINE_KEY, offlineRes.clone());
+  await cacheOfflinePage(shell);
 
   await Promise.allSettled(
     htmlAssets(html)
@@ -129,6 +157,26 @@ async function fetchWithTimeout(request) {
   }
 }
 
+function isAppRoute(pathname) {
+  const last = pathname.split('/').pop() ?? '';
+  return last === '' || !last.includes('.');
+}
+
+async function cachedNavigation(shell, request) {
+  const url = new URL(request.url);
+  const exact = await shell.match(request.url);
+  if (exact) return exact;
+  if (url.pathname === '/offline' || url.pathname === '/offline.html') return offlineResponse();
+  if (url.pathname === '/index.html') {
+    return (await shell.match(SHELL_KEY)) ?? offlineResponse();
+  }
+  if (isAppRoute(url.pathname)) {
+    const cachedShell = await shell.match(SHELL_KEY);
+    if (cachedShell) return cachedShell;
+  }
+  return offlineResponse();
+}
+
 async function navigationResponse(request) {
   const url = new URL(request.url);
   const key = url.pathname === '/' && url.search === '' ? SHELL_KEY : request.url;
@@ -138,18 +186,24 @@ async function navigationResponse(request) {
     const res = await fetchWithTimeout(request);
     if (res && res.ok) {
       const type = res.headers.get('content-type') || '';
-      if (type.includes('text/html')) await shell.put(key, res.clone());
+      if (type.includes('text/html')) {
+        // Редирект (например, /index.html → /) нельзя вернуть на навигацию и
+        // нельзя положить в Cache API: отдаём и кэшируем обычный ответ.
+        const clean = await cleanResponse(res);
+        await shell.put(key, clean.clone());
+        return clean;
+      }
       return res;
     }
 
-    const cached = await shell.match(key);
-    if (cached) return cached;
-    if (res) return res;
-    return offlineResponse();
+    if (res) {
+      const cached = await shell.match(key);
+      if (cached) return cached;
+      return res;
+    }
+    return cachedNavigation(shell, request);
   } catch {
-    const cached = await shell.match(key);
-    if (cached) return cached;
-    return offlineResponse();
+    return cachedNavigation(shell, request);
   }
 }
 
@@ -160,7 +214,7 @@ async function apiResponse(request) {
     const res = await fetch(request);
     if (isGet && res && res.ok) {
       const type = res.headers.get('content-type') || '';
-      if (type.includes('application/json')) await cache.put(request.url, res.clone());
+      if (type.includes('application/json')) await cache.put(request.url, (await cleanResponse(res)).clone());
     }
     return res;
   } catch {
@@ -181,7 +235,7 @@ async function assetResponse(request) {
   if (cached) return cached;
   try {
     const res = await fetch(request);
-    if (request.method === 'GET' && res && res.ok) await cache.put(request.url, res.clone());
+    if (request.method === 'GET' && res && res.ok) await cache.put(request.url, (await cleanResponse(res)).clone());
     return res;
   } catch {
     // Чанк или файл не сохранён: страница покажет понятный офлайн-экран.
