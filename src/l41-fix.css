@@ -1,0 +1,49 @@
+/* Л41: на ноутбуке стол виден целиком, «Ход работы» прокручивается, «Комплект» снизу. */
+@media (min-width: 960px) {
+  .work-screen .work-body {
+    grid-template-rows: minmax(0, 1fr) auto;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .work-body > .table-wrap {
+    grid-row: 1 / span 2;
+    min-height: 220px;
+  }
+
+  .work-body > .work-task {
+    grid-row: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .work-body > .dock {
+    grid-row: 2;
+    min-height: 0;
+  }
+}
+
+@media (min-width: 1200px) {
+  .work-screen .work-body {
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-content: stretch;
+  }
+
+  .work-body > .table-wrap {
+    grid-row: 1 / span 2;
+  }
+
+  .work-body > .work-task {
+    grid-row: 1;
+    min-height: 0;
+    overflow-y: auto;
+    align-self: stretch;
+  }
+
+  .work-body > .dock {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: end;
+    height: auto;
+  }
+}

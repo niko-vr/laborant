@@ -526,6 +526,8 @@ const VIDEO_KEYS = {
   vector: ['label', 'x', 'y'],
 };
 const UNSAFE_VIDEO_TEXT = /[<>`]|=>|\$\{|\b(?:script|javascript|canvas|getcontext|eval|alert|fetch|document|window|function|require|import|process|constructor|onerror|onload)\b/i;
+/** В формуле можно `<` и `>` (например, «R вольтметра >> R»), остальные запреты те же. */
+const UNSAFE_VIDEO_FORMULA = /`|=>|\$\{|\b(?:script|javascript|canvas|getcontext|eval|alert|fetch|document|window|function|require|import|process|constructor|onerror|onload)\b/i;
 
 function onlyKeys(obj, allowed, what) {
   for (const key of Object.keys(obj)) {
@@ -533,12 +535,12 @@ function onlyKeys(obj, allowed, what) {
   }
 }
 
-function videoText(v, max, what) {
+function videoText(v, max, what, formula = false) {
   if (typeof v !== 'string') throw new MentorError(502, `${VIDEO_BAD}: нет ${what}`);
   const s = v.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
   if (!s) throw new MentorError(502, `${VIDEO_BAD}: пустое ${what}`);
   if (s.length > max) throw new MentorError(502, `${VIDEO_BAD}: ${what} длиннее ${max} символов`);
-  if (UNSAFE_VIDEO_TEXT.test(s)) throw new MentorError(502, `${VIDEO_BAD}: недопустимый текст в ${what}`);
+  if ((formula ? UNSAFE_VIDEO_FORMULA : UNSAFE_VIDEO_TEXT).test(s)) throw new MentorError(502, `${VIDEO_BAD}: недопустимый текст в ${what}`);
   return s;
 }
 
@@ -595,7 +597,7 @@ export function parseVideoScene(text) {
     if (!finiteNumber(s.duration, 30) || s.duration < 1) bad(`шаг ${i + 1}: длительность от 1 до 30 секунд`);
     return {
       text: hasText ? videoText(s.text, 240, `текст шага ${i + 1}`) : '',
-      ...(hasFormula ? { formula: videoText(s.formula, 120, `формула шага ${i + 1}`) } : {}),
+      ...(hasFormula ? { formula: videoText(s.formula, 120, `формула шага ${i + 1}`, true) } : {}),
       numbers,
       vectors,
       duration: Math.round(s.duration * 10) / 10,
