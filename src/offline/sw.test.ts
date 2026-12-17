@@ -13,7 +13,8 @@ function setup() {
   const server = new Map<string, { body: string; type: string }>([
     ['/index.html', { body: INDEX_HTML, type: 'text/html; charset=utf-8' }],
     ['/', { body: INDEX_HTML, type: 'text/html; charset=utf-8' }],
-    ['/offline.html', { body: '<h1>Нет соединения</h1><p>Эта страница ещё не сохранена для работы без интернета.</p>', type: 'text/html; charset=utf-8' }],
+    ['/offline', { body: '<meta name="laborant-offline-page" content="1"><h1>Нет соединения</h1><p>Эта страница ещё не сохранена для работы без интернета.</p>', type: 'text/html; charset=utf-8' }],
+    ['/offline.html', { body: '<meta name="laborant-offline-page" content="1"><h1>Нет соединения</h1><p>Эта страница ещё не сохранена для работы без интернета.</p>', type: 'text/html; charset=utf-8' }],
     ['/assets/app.js', { body: 'console.log("app v1")', type: 'text/javascript' }],
     ['/assets/app.css', { body: '@font-face{src:url("/assets/font.woff2")}', type: 'text/css' }],
     ['/assets/font.woff2', { body: 'font-bytes', type: 'font/woff2' }],
@@ -69,10 +70,10 @@ describe('офлайн-оболочка: service worker', () => {
     await sw.activate();
     expect(sw.claimed).toBe(true);
 
-    const shell = await caches.open('laborant-shell-v1');
-    const assets = await caches.open('laborant-assets-v1');
+    const shell = await caches.open('laborant-shell-v2');
+    const assets = await caches.open('laborant-assets-v2');
     expect([...shell.entries.keys()].sort()).toEqual(
-      [`${ORIGIN}/index.html`, `${ORIGIN}/offline.html`].sort(),
+      [`${ORIGIN}/`, `${ORIGIN}/offline`].sort(),
     );
     expect([...assets.entries.keys()].sort()).toEqual(
       [`${ORIGIN}/assets/app.js`, `${ORIGIN}/assets/app.css`, `${ORIGIN}/assets/font.woff2`].sort(),
@@ -100,7 +101,7 @@ describe('офлайн-оболочка: service worker', () => {
     expect(calls.length).toBe(before);
   });
 
-  it('показывает понятный офлайн-экран для страницы, которую ни разу не открывали', async () => {
+  it('отдаёт оболочку для любого маршрута приложения без точной записи', async () => {
     const { sw, setOffline } = setup();
     await sw.install();
     await sw.activate();
@@ -109,10 +110,20 @@ describe('офлайн-оболочка: service worker', () => {
     const missed = await sw.dispatch(navigateRequest(`${ORIGIN}/privacy`));
     const missedResponse = await missed.response;
     expect(missedResponse?.status).toBe(200);
-    expect(missedResponse?.headers.get('x-laborant-offline')).toBe('1');
-    const text = await missedResponse?.text();
-    expect(text).toContain('Нет соединения');
-    expect(text).toContain('не сохранена');
+    expect(missedResponse?.redirected).toBe(false);
+    expect(missedResponse?.headers.get('x-laborant-offline')).toBeNull();
+    expect(await missedResponse?.text()).toContain('/assets/app.js');
+
+    const deep = await sw.dispatch(navigateRequest(`${ORIGIN}/terms?from=home`));
+    const deepResponse = await deep.response;
+    expect(deepResponse?.status).toBe(200);
+    expect(await deepResponse?.text()).toContain('/assets/app.js');
+
+    const offlinePage = await sw.dispatch(navigateRequest(`${ORIGIN}/offline`));
+    const offlinePageResponse = await offlinePage.response;
+    expect(offlinePageResponse?.status).toBe(200);
+    expect(offlinePageResponse?.redirected).toBe(false);
+    expect(await offlinePageResponse?.text()).toContain('Нет соединения');
 
     // Если страницу открыли онлайн, она кэшируется и потом открывается без сети.
     setOffline(false);
@@ -123,6 +134,19 @@ describe('офлайн-оболочка: service worker', () => {
     const cachedResponse = await cached.response;
     expect(cachedResponse?.headers.get('x-laborant-offline')).toBeNull();
     expect(await cachedResponse?.text()).toContain('Политика конфиденциальности');
+  });
+
+  it('показывает офлайн-экран, когда оболочки ещё нет в кэше', async () => {
+    const { sw, setOffline } = setup();
+    await sw.activate();
+    setOffline(true);
+
+    const missed = await sw.dispatch(navigateRequest(`${ORIGIN}/`));
+    const missedResponse = await missed.response;
+    expect(missedResponse?.status).toBe(200);
+    expect(missedResponse?.redirected).toBe(false);
+    expect(missedResponse?.headers.get('x-laborant-offline')).toBe('1');
+    expect(await missedResponse?.text()).toContain('Нет соединения');
   });
 
   it('держит API сетевым первым, кэширует только GET-JSON и не ломает POST', async () => {
