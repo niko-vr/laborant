@@ -27,6 +27,7 @@ import './benchMotion.css';
 import './antislop.css';
 import './offline/offline.css';
 import './layout-perf.css';
+import './l41-fix.css';
 import { registerOfflineShell } from './offline/register';
 
 createRoot(document.getElementById('root')!).render(
