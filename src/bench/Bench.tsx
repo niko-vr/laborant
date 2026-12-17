@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react';
+import { createPortal } from 'react-dom';
+import { pointInBox, pointOverTray, type Box } from './dragTarget';
 import { diagnose, explain, type Finding } from '../circuit/diagnose';
 import { RHEOSTAT_MIN_POS, solve, type End, type PartKind, type Placed, type Solution, type Wire } from '../circuit/solver';
 import type { LabConfig, Meter } from '../data/configs';
@@ -169,13 +171,15 @@ export function Bench({ lab, parts, wires, setParts, setWires, onStable, readOnl
     const r = tableRef.current!.getBoundingClientRect();
     return { x: cx - r.left, y: cy - r.top };
   };
-  const inTable = (cx: number, cy: number) => {
-    const r = tableRef.current!.getBoundingClientRect();
-    return cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom;
+  const boxOf = (el: HTMLElement | null): Box | null => {
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
   };
-  const overTray = (cy: number) => {
+  const inTable = (cx: number, cy: number) => pointInBox(cx, cy, boxOf(tableRef.current));
+  const overTray = (cx: number, cy: number) => {
     const tray = trayRef.current;
-    return !!tray && !tray.hidden && cy > tray.getBoundingClientRect().top - 6;
+    return !!tray && !tray.hidden && pointOverTray(cx, cy, boxOf(tray));
   };
 
   const terminalPoint = useCallback(
@@ -238,7 +242,7 @@ export function Bench({ lab, parts, wires, setParts, setWires, onStable, readOnl
       if (d.kind === 'part') {
         const t = toTable(ev.clientX, ev.clientY);
         const pos = clampPos(d.id, t.x - d.ox, t.y - d.oy);
-        const tray = overTray(ev.clientY);
+        const tray = overTray(ev.clientX, ev.clientY);
         if (moved) {
           setParts((ps) => ps.map((p) => (p.id === d.id ? { ...p, ...pos } : p)));
           setLoupe(null);
@@ -338,6 +342,7 @@ export function Bench({ lab, parts, wires, setParts, setWires, onStable, readOnl
 
   const startTray = (id: PartKind) => (e: RPointerEvent) => {
     if (parts.some((p) => p.id === id)) return;
+    e.stopPropagation();
     e.preventDefault();
     setDrag({ kind: 'tray', id, cx: e.clientX, cy: e.clientY, sx: e.clientX, sy: e.clientY, moved: false });
   };
@@ -672,11 +677,14 @@ export function Bench({ lab, parts, wires, setParts, setWires, onStable, readOnl
       </div>
       </div>
 
-      {drag?.kind === 'tray' && drag.moved && (
-        <div className="drag-ghost" style={{ left: drag.cx, top: drag.cy }}>
-          <PartIcon kind={drag.id} scale={1} />
-        </div>
-      )}
+      {drag?.kind === 'tray' && drag.moved && typeof document !== 'undefined'
+        ? createPortal(
+            <div className="drag-ghost" style={{ left: drag.cx, top: drag.cy }}>
+              <PartIcon kind={drag.id} scale={1} />
+            </div>,
+            document.body,
+          )
+        : null}
 
       {keyPart && <span className="visually-hidden">{keyPart.closed ? 'Ключ замкнут' : 'Ключ разомкнут'}</span>}
     </>
