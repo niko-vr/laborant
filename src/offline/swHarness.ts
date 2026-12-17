@@ -19,6 +19,10 @@ export class MemoryCache {
   }
 
   async put(key: CacheKey, response: Response): Promise<void> {
+    // Настоящий Cache API отвергает ответ, полученный после редиректа.
+    if (response.redirected) {
+      throw new TypeError("Failed to execute 'put' on 'Cache': Redirected response cannot be stored");
+    }
     this.entries.set(keyUrl(key), response.clone());
   }
 
