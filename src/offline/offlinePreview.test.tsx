@@ -194,7 +194,7 @@ describe('офлайн-превью приложения', () => {
     expect(workHtml).toContain('data-lab="x-4"');
   });
 
-  it('без сети показывает офлайн-экран вместо страницы, которую ещё не открывали', async () => {
+  it('без сети поднимает оболочку для неоткрытого маршрута и показывает офлайн-экран, когда оболочки нет', async () => {
     let offline = false;
     const network = async (request: Request): Promise<Response> => {
       if (offline) throw new TypeError('Failed to fetch');
@@ -208,19 +208,36 @@ describe('офлайн-превью приложения', () => {
       }
       return new Response('not found', { status: 404 });
     };
-    const sw = createSwRuntime({ origin: ORIGIN, fetch: network, caches: new MemoryCacheStorage() });
+    const caches = new MemoryCacheStorage();
+    const sw = createSwRuntime({ origin: ORIGIN, fetch: network, caches });
     await sw.install();
     await sw.activate();
     offline = true;
 
+    // Любой маршрут приложения без точной записи получает сохранённую оболочку.
     const privacy = await sw.dispatch(navigateRequest(`${ORIGIN}/privacy`));
     const response = await privacy.response;
     expect(response?.status).toBe(200);
-    expect(response?.headers.get('x-laborant-offline')).toBe('1');
-    const html = await response!.text();
-    expect(html).toContain('Нет соединения');
-    expect(html).toContain('не сохранена для работы без интернета');
-    expect(html).toContain('На главный экран');
+    expect(response?.headers.get('x-laborant-offline')).toBeNull();
+    expect(await response!.text()).toContain(manifest['index.html'].file);
+
+    const offlinePage = await sw.dispatch(navigateRequest(`${ORIGIN}/offline`));
+    const offlinePageResponse = await offlinePage.response;
+    expect(offlinePageResponse?.status).toBe(200);
+    const offlineHtml = await offlinePageResponse!.text();
+    expect(offlineHtml).toContain('Нет соединения');
+    expect(offlineHtml).toContain('не сохранена для работы без интернета');
+    expect(offlineHtml).toContain('На главный экран');
+
+    // Без сохранённой оболочки остаётся встроенный офлайн-экран.
+    await caches.delete('laborant-shell-v2');
+    const missed = await sw.dispatch(navigateRequest(`${ORIGIN}/privacy`));
+    const missedResponse = await missed.response;
+    expect(missedResponse?.status).toBe(200);
+    expect(missedResponse?.headers.get('x-laborant-offline')).toBe('1');
+    const fallback = await missedResponse!.text();
+    expect(fallback).toContain('Нет соединения');
+    expect(fallback).toContain('не сохранена для работы без интернета');
     const screen = renderToStaticMarkup(<OfflineScreen />);
     expect(screen).toContain('Нет соединения');
     expect(screen).toContain('не сохранена для работы без интернета');
