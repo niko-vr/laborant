@@ -16,6 +16,32 @@ npm run build    # type-check, vite build into ./dist, migration check
 
 Local dev server: `npm run dev` (http://127.0.0.1:5180). Local `/api/*` routes run from `api/` on PGlite.
 
+## Desktop apps (Windows, Linux, Mac)
+
+Ready-made packages open the lab without Node or a source checkout.
+
+GitHub Actions workflow **Desktop** builds:
+
+- Windows: `Laborant-*-windows-*.exe` (NSIS installer)
+- Linux: `Laborant-*-linux-*.AppImage` and `.deb`
+- Mac: `Laborant-*-mac-*.dmg`
+
+Download the artifact for your system from the workflow run, then:
+
+- **Windows:** run the `.exe` installer and open **Laborant**.
+- **Linux:** `chmod +x Laborant-*-linux-*.AppImage` and run it (needs FUSE), or `sudo apt install ./Laborant-*-linux-*.deb` and open **Laborant**.
+- **Mac:** open the `.dmg` and drag **Laborant** to Applications. The build is unsigned, so the first launch may need Right click → Open.
+
+To pack locally after `npm ci`:
+
+```sh
+npm run desktop:linux   # AppImage + deb, on Linux
+npm run desktop:win     # NSIS installer, on Windows
+npm run desktop:mac     # dmg, on Mac
+```
+
+The desktop app serves the built lab on `127.0.0.1`. Lab works and explainers run locally. Classroom mode and the mentor stay unavailable unless those services are configured on a hosted deployment.
+
 ## Deploy (Freebuff Sites)
 
 1. `npm ci && npm run build` — static files land in `./dist`.

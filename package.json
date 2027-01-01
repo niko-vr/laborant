@@ -2,12 +2,22 @@
   "name": "laborant",
   "private": true,
   "version": "0.1.0",
+  "description": "School physics lab: virtual lab works, explainers, notebook check.",
+  "author": "Laborant",
+  "desktopName": "laborant",
   "type": "module",
+  "main": "desktop/main.cjs",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5180",
     "build": "tsc --noEmit && tsc -p tsconfig.server.json && vite build && node scripts/migrate.mjs",
     "preview": "vite preview --host 127.0.0.1 --port 5181",
-    "test": "vitest run"
+    "test": "vitest run",
+    "desktop:test": "vitest run desktop",
+    "desktop:start": "electron .",
+    "desktop:pack": "npm run build && electron-builder --publish never",
+    "desktop:linux": "npm run build && electron-builder --linux AppImage deb --publish never",
+    "desktop:win": "npm run build && electron-builder --win nsis --publish never",
+    "desktop:mac": "npm run build && electron-builder --mac dmg --publish never"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.2.17",
@@ -26,8 +36,63 @@
     "@types/react": "18.3.12",
     "@types/react-dom": "18.3.1",
     "@vitejs/plugin-react": "4.3.4",
+    "electron": "^37.10.3",
+    "electron-builder": "^26.18.0",
     "typescript": "5.6.3",
     "vite": "6.4.6",
     "vitest": "2.1.9"
+  },
+  "build": {
+    "appId": "site.freebuff.laborant",
+    "productName": "Laborant",
+    "copyright": "Laborant",
+    "directories": {
+      "output": "release",
+      "buildResources": "desktop/icons"
+    },
+    "files": [
+      "desktop/**/*",
+      "!desktop/**/*.test.*",
+      "dist/**/*",
+      "package.json",
+      "!node_modules/**/*"
+    ],
+    "asar": true,
+    "asarUnpack": [
+      "dist/**/*"
+    ],
+    "icon": "desktop/icons/icon.png",
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Education",
+      "synopsis": "School physics lab",
+      "maintainer": "Laborant",
+      "syncDesktopName": true,
+      "artifactName": "Laborant-${version}-linux-${arch}.${ext}"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "artifactName": "Laborant-${version}-windows-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Laborant"
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.education",
+      "artifactName": "Laborant-${version}-mac-${arch}.${ext}",
+      "identity": null
+    }
   }
 }
